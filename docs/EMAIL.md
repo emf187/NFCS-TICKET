@@ -1,0 +1,55 @@
+# Email setup (Resend + Supabase Auth)
+
+## Resend
+
+1. Create a Resend account and verify your sending domain.
+2. Add a sender such as `"ART FIESTA AT 10 <tickets@yourdomain.com>"`.
+3. Put the API key and sender in the environment:
+
+```env
+RESEND_API_KEY=re_...
+EMAIL_FROM="ART FIESTA AT 10 <tickets@yourdomain.com>"
+ADMIN_EMAIL=owner@yourdomain.com
+```
+
+Without `RESEND_API_KEY`, every message is written to `email_logs` with status `skipped`. Nothing crashes, but attendees receive nothing.
+
+## What the app sends
+
+| Template | Trigger | Recipient |
+| --- | --- | --- |
+| `order-created` | A seat hold is created | Buyer |
+| `payment-receipt:<reference>` | A verified payment is applied | Buyer |
+| `tickets-issued` | The order becomes fully paid | Each attendee email |
+| `installment-reminder` | Daily maintenance cron, due or overdue | Buyer |
+| `tickets-resent` | Admin resend action | Each attendee email |
+| `admin-payment:<reference>` | A verified payment is applied | `ADMIN_EMAIL` |
+
+Emails include the event name, date/time and venue where the event is available. The header location is generated from the event record, so admin changes to the venue or date flow into new emails automatically.
+
+## Supabase Auth email (magic link + OTP)
+
+Attendees sign in with a Supabase email link or a six-digit code. Configure **Authentication → Email Templates** in Supabase.
+
+The code-entry screen requires the six-digit token in the email. Make sure the Magic Link template includes:
+
+```html
+<p>Your code is {{ .Token }}</p>
+```
+
+and the confirmation link uses `{{ .ConfirmationURL }}`. If the template only contains the link, the six-digit form cannot work.
+
+Set **Authentication → URL Configuration**:
+
+- Site URL: `https://your-domain.com`
+- Redirect URLs: `https://your-domain.com/auth/callback` and `http://localhost:3000/auth/callback`
+
+The app exchanges the Supabase code at `/auth/callback`.
+
+## Deliverability
+
+- Use a domain you control; do not send from a free mailbox.
+- Add SPF and DKIM records shown by Resend.
+- Keep `EMAIL_FROM` identical to the verified sender.
+- Check `email_logs` in the admin order page when a buyer says nothing arrived.
+- Resend’s test domain only delivers to the account owner. Verify a real domain before launch.

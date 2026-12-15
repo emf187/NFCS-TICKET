@@ -1,0 +1,101 @@
+# Admin guide
+
+Sign in with an account whose `profiles.role` is `admin`. Staff accounts can open `/scan` but cannot enter `/admin`.
+
+## Overview
+
+`/admin` shows money collected, refunds due, orders by state, tickets issued, seats sold, overdue installments, failed webhooks and recent email failures. The figures come from `admin_dashboard_metrics()`; apply `0005_admin_metrics.sql` before using the dashboard.
+
+## Settings — date, time, venue and capacity
+
+Open **Admin → Settings** and use section **02 · Time & place**. The seed starts with **FUPRE Auditorium**, Federal University of Petroleum Resources, Effurun, **Warri, Delta State**; adjust it here if anything changes.
+
+| Field | Appears on |
+| --- | --- |
+| Date & start time | Hero, countdown, details strip, tickets, footer, checkout, passes, PDFs, emails |
+| City | Hero, site header, details strip, footer, legal pages, passes, metadata |
+| Venue | Details strip, footer, tickets, feature panel, passes, PDFs, emails |
+| Address | Details strip, footer, passes, PDFs, emails |
+
+Rules:
+
+- All times are entered in **Africa/Lagos** and stored as a timezone-aware timestamp.
+- Leave **venue** or **address** blank if it is not confirmed. The public site then says “Venue to be announced” or “Address to be announced” instead of inventing a place.
+- The public homepage is revalidated when settings are saved, and also refreshes on a 30-second interval.
+- Existing orders keep the schedule they checked out with. Changing the event date does not rewrite historical installment dates.
+
+Capacity is section **03 · The house**. Increasing capacity generates the extra physical seats. Capacity cannot be reduced once seats exist.
+
+Installment rules live in section **04**. A deposit never admits anyone; passes are issued only when the order is fully paid.
+
+Use **Public status** to move the event between draft, published and archived. Publishing does not create categories or prices.
+
+## Categories
+
+**Admin → Categories** creates the real ticket categories. Nothing is hardcoded in the app.
+
+- Name, price in naira (stored as kobo), category capacity, description, benefits, sort order and active state.
+- Category capacity cannot exceed the venue capacity.
+- Category capacity cannot drop below seats already committed.
+- Deactivating a category hides it from new checkouts but keeps existing orders valid.
+- A category with zero remaining stays visible as sold out.
+
+## Site content
+
+**Admin → Site content** edits every public section. Field-level help is shown in the editor.
+
+### Hero video
+
+- **Hero → Hero background film**: upload an MP4/WebM or paste a public URL.
+- **Hero → Hero poster image**: the fallback frame when video is missing or blocked.
+- Empty video is fine; the poster remains.
+
+### Trailer
+
+- **Trailer → Trailer video**: upload the final cut when ready.
+- **Trailer → Trailer poster**: cover image.
+- The site ships with a short built-in teaser; replacing it does not require a deploy.
+
+### Ten-year archive
+
+- **Archive → Archive items**: add one item per photograph or milestone.
+- Each item needs an **image**, a **year** and a **title**; the caption is optional.
+- Reorder with the arrow controls.
+- The archive starts empty on purpose. No stock history or fabricated photographs are inserted.
+
+### Media uploads
+
+Uploads use short-lived signed URLs and go directly to the Supabase **media** bucket. Limits: 250 MB per file; JPEG, PNG, WebP, AVIF, MP4, WebM and QuickTime. If upload fails, paste a public URL instead. Only admins can mint upload signatures.
+
+## Orders
+
+**Admin → Orders** lists every order with filters. Open an order to:
+
+- See attendees, seats, tickets, installments, payments, email log and audit trail.
+- Record a manual payment (bank transfer confirmed outside Paystack). This is audited and uses the same idempotent payment RPC.
+- Cancel an unpaid order and release its seats.
+- Mark a refund or record a refund reference.
+- Resend passes.
+- Export the filtered order list as CSV.
+
+Amounts are always verified server-side. Manual payment amounts cannot exceed the outstanding balance.
+
+## Door scanner
+
+Open `/scan` on a phone or tablet. Sign in as `staff` or `admin`.
+
+- Scan a QR code with the camera, or type the ticket code.
+- A valid first scan admits the ticket and records the staff member and time.
+- A second scan is rejected as already checked in.
+- Revoked, refunded or unpaid tickets are rejected.
+- Recent scans stay on screen for quick reconciliation.
+
+The scanner needs camera permission and HTTPS in production.
+
+## Emails
+
+`email_logs` is visible per order. `skipped` means Resend is not configured; `failed` includes the provider error. Resend passes from the order page after fixing the address or configuration.
+
+## Legal copy
+
+Terms, privacy and refunds are editable templates under **Site content → Legal**. They require review by qualified Nigerian counsel before launch. A non-production internal warning is shown on the legal pages; it is hidden in production.
