@@ -22,6 +22,14 @@ describe("mergeContent", () => {
   it("starts the archive empty instead of inventing history", () => {
     expect(defaultContent.archive.items).toEqual([]);
   });
+
+  it("ships the past-edition hero slideshow and lets the admin empty it", () => {
+    expect(defaultContent.hero.slides.length).toBe(4);
+    const merged = mergeContent({ hero: { slides: [] } });
+    expect(merged.hero.slides).toEqual([]);
+    const partial = mergeContent({ hero: { headline: "A DIFFERENT\nNIGHT." } });
+    expect(partial.hero.slides).toEqual(defaultContent.hero.slides);
+  });
 });
 
 describe("contentSchema", () => {

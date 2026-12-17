@@ -95,6 +95,16 @@ export const contentSchema = z.object({
     support: z.string().max(400),
     posterUrl: z.string().max(1000),
     videoUrl: z.string().max(1000),
+    slides: z
+      .array(
+        z.object({
+          id: z.string().max(80),
+          imageUrl: z.string().max(1000),
+          label: z.string().max(120),
+          alt: z.string().max(300),
+        }),
+      )
+      .max(8),
   }),
   feature: z.object({
     eyebrow: z.string().max(120),

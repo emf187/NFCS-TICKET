@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { MediaField } from "@/components/media-field";
 import { saveContentAction } from "@/app/actions/admin";
-import type { ArchiveItem, ExperienceItem, SiteContent } from "@/lib/types";
+import type { ArchiveItem, ExperienceItem, HeroSlide, SiteContent } from "@/lib/types";
 
 const TABS = [
   { key: "hero", label: "Hero", preview: "/" },
@@ -238,6 +238,50 @@ export function ContentEditor({ initialContent }: { initialContent: SiteContent 
     });
   }
 
+  function updateHeroSlide(id: string, value: Partial<HeroSlide>) {
+    setContent((current) => ({
+      ...current,
+      hero: {
+        ...current.hero,
+        slides: current.hero.slides.map((slide) =>
+          slide.id === id ? { ...slide, ...value } : slide,
+        ),
+      },
+    }));
+  }
+
+  function addHeroSlide() {
+    setContent((current) => ({
+      ...current,
+      hero: {
+        ...current.hero,
+        slides: [
+          ...current.hero.slides,
+          {
+            id: typeof crypto !== "undefined" ? crypto.randomUUID() : `slide-${Date.now()}`,
+            imageUrl: "",
+            label: "",
+            alt: "",
+          },
+        ],
+      },
+    }));
+  }
+
+  function moveHeroSlide(index: number, direction: -1 | 1) {
+    setContent((current) => {
+      const slides = [...current.hero.slides];
+      const target = index + direction;
+      if (target < 0 || target >= slides.length) return current;
+      const moving = slides[index];
+      const displaced = slides[target];
+      if (!moving || !displaced) return current;
+      slides[index] = displaced;
+      slides[target] = moving;
+      return { ...current, hero: { ...current.hero, slides } };
+    });
+  }
+
   function updateExperience(id: string, value: Partial<ExperienceItem>) {
     setContent((current) => ({
       ...current,
@@ -287,6 +331,12 @@ export function ContentEditor({ initialContent }: { initialContent: SiteContent 
       setError(`Complete act ${badExperience + 1}: it needs an act label, a title and an image.`);
       return;
     }
+    const badSlide = content.hero.slides.findIndex((slide) => !slide.imageUrl.trim());
+    if (badSlide !== -1) {
+      setTab("hero");
+      setError(`Hero slide ${badSlide + 1} needs an image. Upload one or remove the slide.`);
+      return;
+    }
     const badArchive = content.archive.items.findIndex(
       (item) => !item.imageUrl.trim() || !item.year.trim() || !item.title.trim(),
     );
@@ -330,9 +380,9 @@ export function ContentEditor({ initialContent }: { initialContent: SiteContent 
             THE EDITING ROOM.
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-bone/50">
-            Hero film, the main-play poster, the trailer and the ten-year archive all live here.
-            Uploads go straight to Supabase Storage. Empty fields fall back to the built-in
-            editorial copy.
+            The hero film and past-edition slideshow, the main-play poster, the trailer and the
+            ten-year archive all live here. Uploads go straight to Supabase Storage. Empty fields
+            fall back to the built-in editorial copy.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -487,6 +537,101 @@ export function ContentEditor({ initialContent }: { initialContent: SiteContent 
                 onChange={(value) => patch("hero", { videoUrl: value })}
                 hint="Silent, under 15 seconds is ideal. If this is empty, the poster remains."
               />
+            </Card>
+
+            <Card
+              title="Past-edition slideshow"
+              hint="Posters from previous ART FIESTA editions crossfade behind the hero every few seconds. While at least one slide has an image, the slideshow replaces the poster and film above. Remove every slide to return to the film."
+            >
+              {content.hero.slides.length === 0 ? (
+                <p className="border border-dashed border-white/15 p-5 text-[12px] leading-relaxed text-ash">
+                  No slides right now. The hero is using the poster and film above. Add a slide to
+                  start the past-edition crossfade.
+                </p>
+              ) : null}
+
+              <div className="grid gap-4 lg:grid-cols-2">
+                {content.hero.slides.map((slide, index) => (
+                  <article key={slide.id} className="border border-white/12 bg-coal/25 p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-blood">
+                        Slide {String(index + 1).padStart(2, "0")}
+                      </p>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => moveHeroSlide(index, -1)}
+                          disabled={index === 0}
+                          aria-label="Move slide earlier"
+                          className="inline-flex h-7 w-7 items-center justify-center border border-white/12 text-ash transition-colors hover:border-blood hover:text-bone disabled:opacity-30"
+                        >
+                          <ArrowUp className="h-3 w-3" aria-hidden />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveHeroSlide(index, 1)}
+                          disabled={index === content.hero.slides.length - 1}
+                          aria-label="Move slide later"
+                          className="inline-flex h-7 w-7 items-center justify-center border border-white/12 text-ash transition-colors hover:border-blood hover:text-bone disabled:opacity-30"
+                        >
+                          <ArrowDown className="h-3 w-3" aria-hidden />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            patch("hero", {
+                              slides: content.hero.slides.filter((entry) => entry.id !== slide.id),
+                            })
+                          }
+                          aria-label="Remove hero slide"
+                          className="inline-flex h-7 w-7 items-center justify-center border border-white/12 text-ash transition-colors hover:border-blood hover:text-blood"
+                        >
+                          <Trash2 className="h-3 w-3" aria-hidden />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="mt-3">
+                      <MediaField
+                        id={`hero-slide-image-${slide.id}`}
+                        label="Poster image"
+                        kind="image"
+                        value={slide.imageUrl}
+                        onChange={(value) => updateHeroSlide(slide.id, { imageUrl: value })}
+                      />
+                    </div>
+
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <Field
+                        id={`hero-slide-label-${slide.id}`}
+                        label="Label"
+                        value={slide.label}
+                        maxLength={120}
+                        onChange={(value) => updateHeroSlide(slide.id, { label: value })}
+                        placeholder="ART FIESTA IX · EVOKE"
+                      />
+                      <Field
+                        id={`hero-slide-alt-${slide.id}`}
+                        label="Alt text"
+                        value={slide.alt}
+                        maxLength={300}
+                        onChange={(value) => updateHeroSlide(slide.id, { alt: value })}
+                        placeholder="Describe the poster for screen readers."
+                      />
+                    </div>
+                  </article>
+                ))}
+              </div>
+
+              {content.hero.slides.length < 8 ? (
+                <button
+                  type="button"
+                  onClick={addHeroSlide}
+                  className="inline-flex items-center gap-2 border border-dashed border-white/20 px-4 py-3 font-mono text-[9px] uppercase tracking-[0.16em] text-bone/70 transition-colors hover:border-blood hover:text-bone"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden /> Add a slide
+                </button>
+              ) : null}
             </Card>
           </>
         ) : null}

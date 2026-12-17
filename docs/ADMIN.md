@@ -44,8 +44,12 @@ Use **Public status** to move the event between draft, published and archived. P
 
 **Admin → Site content** edits every public section. Field-level help is shown in the editor.
 
-### Hero video
+### Hero slideshow and video
 
+- **Hero → Past-edition slideshow**: an ordered list of previous ART FIESTA posters (up to 8). Each slide needs an image; label and alt text are optional but recommended.
+- While at least one slide is present, the posters crossfade behind the hero every 6.5 seconds on desktop and mobile. Motion is disabled for visitors who prefer reduced motion.
+- The site ships with four past-edition posters (AWON NA YA, ART FIESTA 24 · PANORAMA, ART FIESTA IX · EVOKE, ART FIESTA IX · ESEWÚ). Swap, reorder or remove them in the editor.
+- Remove **every** slide to return to the hero poster and background film.
 - **Hero → Hero background film**: upload an MP4/WebM or paste a public URL.
 - **Hero → Hero poster image**: the fallback frame when video is missing or blocked.
 - Empty video is fine; the poster remains.

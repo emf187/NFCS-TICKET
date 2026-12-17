@@ -61,6 +61,7 @@ export function Hero({
         posterUrl={hero.posterUrl}
         videoUrl={hero.videoUrl}
         alt={feature.posterAlt}
+        slides={hero.slides}
       />
 
       <div className="page-shell relative z-10 flex min-h-[calc(100svh-76px)] flex-col justify-between pb-8 pt-7 sm:pb-10">

@@ -14,6 +14,32 @@ export const defaultContent: SiteContent = {
       "Ten years of art, sound and performance — returned to the stage for one night. The main play: OFUGAGA.",
     posterUrl: "/media/ofugaga-hero.jpg",
     videoUrl: "/media/af10-hero-loop.mp4",
+    slides: [
+      {
+        id: "past-awon-na-ya",
+        imageUrl: "/media/hero-past/awon-na-ya.jpg",
+        label: "AWON NA YA",
+        alt: "Poster for the stage play Awon Na Ya by the NFCS Art Group.",
+      },
+      {
+        id: "past-art-fiesta-24",
+        imageUrl: "/media/hero-past/art-fiesta-24-panorama.jpg",
+        label: "ART FIESTA 24 · PANORAMA",
+        alt: "ART FIESTA 24 Panorama poster for the stage play Save Your People.",
+      },
+      {
+        id: "past-art-fiesta-9-evoke",
+        imageUrl: "/media/hero-past/art-fiesta-9-evoke.jpg",
+        label: "ART FIESTA IX · EVOKE",
+        alt: "ART FIESTA IX Evoke poster with drama, music, dance and poetry.",
+      },
+      {
+        id: "past-art-fiesta-9-esewu",
+        imageUrl: "/media/hero-past/art-fiesta-9-esewu.jpg",
+        label: "ART FIESTA IX · ESEWÚ",
+        alt: "ART FIESTA IX Esewú countdown poster for the stage play.",
+      },
+    ],
   },
   feature: {
     eyebrow: "02 / The Main Play",
@@ -63,9 +89,9 @@ export const defaultContent: SiteContent = {
         title: "PERFORMANCE",
         description:
           "OFUGAGA takes the stage. Movement, theatre and a story that refuses to sit still — the centre of the night.",
-        imageUrl: "/media/ofugaga-face.jpg",
+        imageUrl: "/media/experience-performance.jpg",
         imageAlt:
-          "A red-lit face rendered as art, eyes closed, emerging from darkness.",
+          "A performer in a red-lit costume speaks into a microphone on stage.",
       },
       {
         id: "act-sound",
@@ -73,8 +99,8 @@ export const defaultContent: SiteContent = {
         title: "SOUND",
         description:
           "Live instrumentation, tape hiss and a low, deliberate score. Music that fills the space between scenes.",
-        imageUrl: "/media/ofugaga-sound.jpg",
-        imageAlt: "A translucent cassette glowing red against a black background.",
+        imageUrl: "/media/experience-sound.jpg",
+        imageAlt: "Two drummers performing on a talking drum and a green drum.",
       },
       {
         id: "act-atmosphere",
@@ -82,9 +108,8 @@ export const defaultContent: SiteContent = {
         title: "ATMOSPHERE",
         description:
           "Projection, smoke in the light, work in the corners, a crowd dressed for the occasion. The room is part of the performance.",
-        imageUrl: "/media/ofugaga-projector.jpg",
-        imageAlt:
-          "A vintage film projector casting a warm beam through a dark room.",
+        imageUrl: "/media/experience-atmosphere.jpg",
+        imageAlt: "A full audience seated close together, smiling and watching the show.",
       },
     ],
   },
@@ -201,6 +226,18 @@ export function mergeContent(raw: unknown): SiteContent {
   const contact = object("contact");
   const legal = object("legal");
 
+  const heroSlides = Array.isArray(hero.slides)
+    ? (hero.slides as SiteContent["hero"]["slides"])
+        .filter((item) => item && typeof item.imageUrl === "string" && item.imageUrl.trim())
+        .slice(0, 8)
+        .map((item, index) => ({
+          id: typeof item.id === "string" && item.id.trim() ? item.id : `hero-slide-${index + 1}`,
+          imageUrl: item.imageUrl.trim(),
+          label: typeof item.label === "string" ? item.label : "",
+          alt: typeof item.alt === "string" ? item.alt : "",
+        }))
+    : defaultContent.hero.slides;
+
   const items = Array.isArray(experience.items)
     ? (experience.items as SiteContent["experience"]["items"])
         .filter((item) => item && typeof item.imageUrl === "string")
@@ -245,6 +282,7 @@ export function mergeContent(raw: unknown): SiteContent {
       support: text(hero, "support", defaultContent.hero.support),
       posterUrl: text(hero, "posterUrl", defaultContent.hero.posterUrl),
       videoUrl: text(hero, "videoUrl", defaultContent.hero.videoUrl),
+      slides: heroSlides,
     },
     feature: {
       eyebrow: text(feature, "eyebrow", defaultContent.feature.eyebrow),

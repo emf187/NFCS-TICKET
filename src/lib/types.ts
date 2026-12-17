@@ -57,6 +57,13 @@ export interface FeatureDetail {
   value: string;
 }
 
+export interface HeroSlide {
+  id: string;
+  imageUrl: string;
+  label: string;
+  alt: string;
+}
+
 export interface SiteContent {
   feature: {
     eyebrow: string;
@@ -79,6 +86,7 @@ export interface SiteContent {
     support: string;
     posterUrl: string;
     videoUrl: string;
+    slides: HeroSlide[];
   };
   about: {
     eyebrow: string;
