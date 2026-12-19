@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Menu, X } from "lucide-react";
+import { BrandLockup } from "@/components/brand-lockup";
 
 const links = [
   { href: "/#invitation", label: "The Invitation", index: "01" },
@@ -64,28 +65,16 @@ export function SiteHeader({
         }`}
       >
         <div className="page-shell flex h-[76px] items-center justify-between gap-6">
-          <Link href="/" aria-label="ART FIESTA AT 10 home" className="group flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center border border-blood/60 bg-blood/10">
-              <span className="font-display text-xl leading-none text-blood transition-colors group-hover:text-bone">
-                X
-              </span>
-            </span>
-            <span className="flex flex-col leading-none">
-              <span className="font-display text-[19px] tracking-[0.015em] text-bone">
-                ART FIESTA
-              </span>
-              <span className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.34em] text-ash">
-                At Ten · Tenth edition
-              </span>
-            </span>
+          <Link href="/" aria-label="ART FIESTA AT 10 home" className="group flex items-center gap-3 lg:shrink-0">
+            <BrandLockup priority />
           </Link>
 
-          <nav aria-label="Primary" className="hidden items-center gap-8 lg:flex">
+          <nav aria-label="Primary" className="hidden shrink-0 items-center gap-4 lg:flex xl:gap-8">
             {links.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="group relative font-mono text-[10px] uppercase tracking-[0.18em] text-bone/70 transition-colors hover:text-bone"
+                className="group relative whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.18em] text-bone/70 transition-colors hover:text-bone"
               >
                 <span className="mr-1.5 text-blood/0 transition-colors group-hover:text-blood">
                   {link.index}
@@ -95,10 +84,10 @@ export function SiteHeader({
             ))}
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-4">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-4">
             <Link
               href={isAdmin ? "/admin" : signedIn ? "/account" : "/login"}
-              className="hidden items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-bone/70 transition-colors hover:text-bone sm:flex"
+              className="hidden items-center gap-2 whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.16em] text-bone/70 transition-colors hover:text-bone sm:flex"
             >
               {isAdmin ? "Admin" : signedIn ? "Account" : "Sign in"}
             </Link>
@@ -132,7 +121,14 @@ export function SiteHeader({
             className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-ink"
           >
             <div className="page-shell flex h-[76px] shrink-0 items-center justify-between border-b border-white/10">
-              <span className="font-display text-[19px] tracking-[0.015em] text-bone">ART FIESTA</span>
+              <Link
+                href="/"
+                onClick={() => setOpen(false)}
+                aria-label="ART FIESTA AT 10 home"
+                className="group flex items-center gap-3"
+              >
+                <BrandLockup />
+              </Link>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
@@ -182,7 +178,9 @@ export function SiteHeader({
                 </div>
                 <div className="flex items-center justify-between border-t border-white/10 pt-5 font-mono text-[9px] uppercase tracking-[0.2em] text-ash">
                   <span>{eventLabel}</span>
-                  <span className="text-blood">X / Tenth edition</span>
+                  <span>
+                    <span className="brand-x">X</span> / Tenth edition
+                  </span>
                 </div>
               </div>
             </div>

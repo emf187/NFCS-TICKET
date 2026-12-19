@@ -33,7 +33,7 @@ export function SiteFooter({
             <p className="display text-[clamp(3.5rem,12vw,10rem)] leading-[0.82] text-bone">
               ART FIESTA
             </p>
-            <span className="display shrink-0 pb-1 text-[clamp(3rem,10vw,8rem)] leading-none text-blood">
+            <span className="brand-x display shrink-0 pb-1 text-[clamp(3rem,10vw,8rem)] leading-none">
               X
             </span>
           </div>

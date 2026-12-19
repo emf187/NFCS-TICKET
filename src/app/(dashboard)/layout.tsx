@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ExternalLink, LogOut } from "lucide-react";
 import { signOutAction } from "@/app/actions/auth";
 import { AdminNav } from "@/components/admin-nav";
+import { BrandLockup } from "@/components/brand-lockup";
 import { getAuthSession } from "@/lib/auth";
 
 export const metadata: Metadata = {
@@ -17,18 +18,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <div className="min-h-[100svh] bg-ink">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-ink/95 backdrop-blur">
         <div className="page-shell flex h-16 items-center justify-between gap-4">
-          <Link href="/admin" className="flex items-center gap-3">
-            <span className="flex h-8 w-8 items-center justify-center border border-blood/60 bg-blood/10 font-display text-lg text-blood">
-              X
-            </span>
-            <span className="leading-none">
-              <span className="block font-display text-[17px] tracking-[0.02em] text-bone">
-                ART FIESTA
-              </span>
-              <span className="mt-1 block font-mono text-[7px] uppercase tracking-[0.3em] text-ash">
-                Control room · Tenth edition
-              </span>
-            </span>
+          <Link href="/admin" className="group flex items-center gap-2.5">
+            <BrandLockup size="sm" subline="Control room · Tenth edition" priority />
           </Link>
 
           <div className="flex items-center gap-3">
