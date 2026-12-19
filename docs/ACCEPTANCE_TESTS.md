@@ -13,7 +13,7 @@ Record the result of each line. The release is not ready until every section pas
 Expected:
 
 - The homepage renders the editorial content, hero poster/loop and built-in trailer teaser.
-- The archive renders the bundled gallery of 100 photographs and 7 films with collection filters, natural aspect ratios and a “Show more” batch.
+- The archive renders the bundled gallery of 110 photographs and 7 films with collection filters, natural aspect ratios and a “Show more” batch. The `Others` filter holds 10 additional photographs plus the 7 archive films.
 - No ticket categories appear; admissions show “open soon”.
 - No “seats left” counter appears, because no box office is open.
 - Header, footer and legal pages render without runtime errors.

@@ -23,13 +23,16 @@ describe("mergeContent", () => {
 
   it("ships the selected archive photographs and films", () => {
     const items = defaultContent.archive.items;
-    expect(items).toHaveLength(107);
+    expect(items).toHaveLength(117);
     expect(items.filter((item) => item.videoUrl)).toHaveLength(7);
+    expect(items.filter((item) => !item.videoUrl)).toHaveLength(110);
     expect(new Set(items.map((item) => item.id)).size).toBe(items.length);
     expect(items.every((item) => item.imageUrl && item.title && item.year && item.caption)).toBe(true);
     expect(new Set(items.map((item) => item.collection))).toEqual(
-      new Set(["ART FIESTA 2025", "ART FIESTA 24", "Moonlight 2025", "Films"]),
+      new Set(["ART FIESTA 2025", "ART FIESTA 24", "Moonlight 2025", "Others"]),
     );
+    expect(items.filter((item) => item.collection === "Others")).toHaveLength(17);
+    expect(items.filter((item) => item.collection === "Others" && !item.videoUrl)).toHaveLength(10);
   });
 
   it("keeps the archive editable, including emptying it", () => {
