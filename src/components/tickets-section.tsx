@@ -43,6 +43,9 @@ export function TicketsSection({
 }) {
   const exists = ticketTypes.length > 0;
   const soldOut = exists && ticketTypes.every((type) => type.remaining === 0);
+  const paymentWindows = content.paymentWindows;
+  const hasWindows = paymentWindows.length > 0;
+  const hasAdmissions = exists || hasWindows;
   const depositPercent = Math.round(Number(event.installment_initial_percent));
   const installmentsOn = event.installments_enabled;
 
@@ -54,14 +57,15 @@ export function TicketsSection({
     },
     {
       label: "Capacity",
-      value:
-        seatsRemaining <= 0
+      value: exists
+        ? seatsRemaining <= 0
           ? `House full · ${event.capacity} seats`
-          : `${seatsRemaining} of ${event.capacity} seats remain`,
+          : `${seatsRemaining} of ${event.capacity} seats remain`
+        : `${event.capacity} seats in the house`,
     },
     {
       label: "Admission",
-      value: "Personal · seat-numbered · QR verified",
+      value: hasWindows && !exists ? "Personal · QR-verified · one scan" : "Personal · seat-numbered · QR verified",
     },
   ];
 
@@ -81,7 +85,7 @@ export function TicketsSection({
           </Reveal>
           <Reveal className="lg:col-span-5 lg:pb-2" delay={0.08}>
             <p className="max-w-md text-[15px] leading-[1.85] text-ink/65">{content.note}</p>
-            {installmentsOn ? (
+            {installmentsOn && exists ? (
               <p className="mt-4 inline-flex max-w-md border border-blood/25 bg-blood/[0.04] px-3.5 py-2.5 font-mono text-[9px] uppercase leading-relaxed tracking-[0.14em] text-ink/70">
                 <CreditCard className="mr-2.5 mt-px h-3.5 w-3.5 shrink-0 text-blood" aria-hidden />
                 Installments: {depositPercent}% deposit, balance across{" "}
@@ -91,7 +95,7 @@ export function TicketsSection({
           </Reveal>
         </div>
 
-        {!exists ? (
+        {!hasAdmissions ? (
           <Reveal className="mt-10" y={32}>
             <div className="relative overflow-hidden border border-ink/20 bg-ink">
               <div
@@ -123,8 +127,8 @@ export function TicketsSection({
                   <ul className="mt-4 space-y-3">
                     {[
                       `A limited house — ${event.capacity} seats, no more.`,
-                      "Full payment or a deposit plan.",
-                      "A personal, seat-numbered QR pass.",
+                      "Secure payment through Paystack.",
+                      "A personal QR pass issued after payment.",
                     ].map((item) => (
                       <li key={item} className="flex gap-3 text-sm leading-relaxed text-bone/70">
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-blood" aria-hidden />
@@ -144,94 +148,242 @@ export function TicketsSection({
           </Reveal>
         ) : (
           <>
-            <div className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-              {ticketTypes.map((type, index) => {
-                const remaining = type.remaining;
-                const sold = remaining === 0;
-                return (
-                  <Reveal key={type.id} delay={index * 0.07} y={30}>
-                    <article
-                      className={`ticket-card flex h-full flex-col ${sold ? "opacity-55" : ""}`}
-                      style={{ ["--notch" as string]: "72%" }}
-                    >
-                      <div className="flex flex-1 flex-col p-6 sm:p-7">
-                        <div className="flex items-start justify-between gap-4">
-                          <div>
-                            <p className="font-mono text-[8px] uppercase tracking-[0.26em] text-blood">
-                              {String(index + 1).padStart(2, "0")} · Admission
-                            </p>
-                            <h3 className="display mt-3 text-[clamp(1.7rem,3vw,2.6rem)] leading-[0.9] text-bone">
-                              {type.name}
-                            </h3>
-                          </div>
-                          <span className="mt-1 shrink-0 border border-white/15 px-2 py-1 font-mono text-[8px] uppercase tracking-[0.16em] text-ash">
-                            {sold ? "Sold out" : "On sale"}
-                          </span>
-                        </div>
-
-                        {type.description ? (
-                          <p className="mt-4 text-[13px] leading-[1.75] text-bone/55">
-                            {type.description}
-                          </p>
-                        ) : null}
-
-                        {type.benefits.length ? (
-                          <ul className="mt-5 space-y-2">
-                            {type.benefits.map((benefit) => (
-                              <li key={benefit} className="flex gap-2.5 text-[12px] leading-relaxed text-bone/65">
-                                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blood/80" aria-hidden />
-                                {benefit}
-                              </li>
-                            ))}
-                          </ul>
-                        ) : null}
-
-                        <div className="mt-auto pt-6">
-                          <Availability remaining={remaining} capacity={type.capacity} />
-                        </div>
+            {hasWindows ? (
+              <Reveal className="mt-10" y={32}>
+                <div className="relative overflow-hidden border border-ink/20 bg-ink">
+                  <div
+                    className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                    aria-hidden
+                  >
+                    <span className="display text-[34vw] leading-none text-transparent [-webkit-text-stroke:1px_rgba(245,241,241,0.055)]">
+                      X
+                    </span>
+                  </div>
+                  <div className="relative p-6 sm:p-10">
+                    <div className="grid gap-6 border-b border-white/10 pb-8 lg:grid-cols-12 lg:items-end">
+                      <div className="lg:col-span-8">
+                        <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-blood">
+                          Box office · Paystack payment windows
+                        </p>
+                        <p className="display mt-4 text-[clamp(2.1rem,4.8vw,3.8rem)] leading-[0.9] text-bone">
+                          PAY, THEN GET YOUR QR PASS.
+                        </p>
+                        <p className="mt-5 max-w-2xl text-[15px] leading-[1.8] text-bone/55">
+                          Choose your seat class below and pay in the secure Paystack window. Keep
+                          the payment reference from your receipt, then claim your personal QR pass.
+                        </p>
                       </div>
+                      <ol className="grid gap-2.5 lg:col-span-4">
+                        {[
+                          ["01", "Open a payment window"],
+                          ["02", "Pay and keep the reference"],
+                          ["03", "Claim your QR pass"],
+                        ].map(([number, text]) => (
+                          <li
+                            key={number}
+                            className="flex items-center gap-3 border border-white/10 bg-white/[0.02] px-3.5 py-3 font-mono text-[9px] uppercase tracking-[0.14em] text-bone/65"
+                          >
+                            <span className="text-blood">{number}</span>
+                            {text}
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
 
-                      <div className="ticket-stub flex items-end justify-between gap-4 border-t border-white/10 bg-white/[0.02] p-6 sm:p-7">
-                        <div>
-                          <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-ash">
-                            Per seat
-                          </p>
-                          <p className="mt-1.5 font-display text-[clamp(1.6rem,3vw,2.2rem)] leading-none text-bone">
-                            {formatMoney(type.price_kobo)}
-                          </p>
-                          {installmentsOn && !sold ? (
-                            <p className="mt-2 font-mono text-[8px] uppercase tracking-[0.14em] text-ash">
-                              or {formatMoney(Math.floor((type.price_kobo * event.installment_initial_percent) / 100))}{" "}
-                              deposit
+                    <div
+                      className={`mt-8 grid gap-5 ${
+                        paymentWindows.length === 1 ? "" : "md:grid-cols-2"
+                      }`}
+                    >
+                      {paymentWindows.map((window, index) => (
+                        <article
+                          key={window.id}
+                          className="group relative flex flex-col overflow-hidden border border-white/12 bg-white/[0.025] p-6 transition-colors duration-300 hover:border-blood/50"
+                        >
+                          <div className="flex items-start justify-between gap-4">
+                            <div>
+                              <p className="font-mono text-[8px] uppercase tracking-[0.24em] text-blood">
+                                {String(index + 1).padStart(2, "0")} · Payment window
+                              </p>
+                              <h3 className="display mt-3 text-[clamp(1.9rem,3.4vw,2.8rem)] leading-[0.9] text-bone">
+                                {window.label}
+                              </h3>
+                            </div>
+                            <span className="mt-1 shrink-0 border border-white/15 px-2 py-1 font-mono text-[8px] uppercase tracking-[0.16em] text-ash">
+                              Paystack
+                            </span>
+                          </div>
+
+                          {window.description ? (
+                            <p className="mt-4 max-w-md text-[13px] leading-[1.75] text-bone/55">
+                              {window.description}
                             </p>
                           ) : null}
-                        </div>
-                        {sold ? (
-                          <span className="border border-white/10 px-4 py-3 font-mono text-[9px] uppercase tracking-[0.18em] text-ash">
-                            Unavailable
-                          </span>
-                        ) : (
-                          <Link
-                            href={`/checkout?type=${type.id}`}
-                            className="btn-primary !px-5 !py-3.5"
-                          >
-                            Choose
-                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-                          </Link>
-                        )}
-                      </div>
-                    </article>
-                  </Reveal>
-                );
-              })}
-            </div>
 
-            {soldOut ? (
-              <Reveal className="mt-8" delay={0.1}>
-                <div className="border border-blood/30 bg-blood/[0.04] p-5 text-sm text-ink/70">
-                  {content.soldOut}
+                          <div className="mt-auto flex flex-wrap items-center gap-3 pt-7">
+                            <a
+                              href={window.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn-primary !px-5 !py-3.5"
+                            >
+                              Open payment window
+                              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                            </a>
+                            <Link
+                              href={`/claim?window=${encodeURIComponent(window.id)}`}
+                              className="inline-flex items-center gap-2 border border-white/15 px-4 py-3 font-mono text-[9px] uppercase tracking-[0.16em] text-bone/70 transition-colors hover:border-blood hover:text-bone"
+                            >
+                              <QrCode className="h-3.5 w-3.5" aria-hidden /> Already paid? Claim QR
+                            </Link>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+
+                    <div className="mt-7 flex flex-col gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="inline-flex max-w-2xl items-start gap-2.5 text-[12px] leading-relaxed text-bone/55">
+                        <QrCode className="mt-0.5 h-4 w-4 shrink-0 text-blood" aria-hidden />
+                        One QR pass is issued per confirmed payment. Every payment is checked
+                        server-side; if Paystack confirmation is delayed, the organiser confirms it
+                        from the Paystack dashboard.
+                      </p>
+                      <Link href="/claim" className="btn-ghost shrink-0 !px-4 !py-3">
+                        Claim your QR pass
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                      </Link>
+                    </div>
+                  </div>
                 </div>
               </Reveal>
+            ) : null}
+
+            {exists ? (
+              <>
+                {hasWindows ? (
+                  <Reveal className="mt-12">
+                    <div className="flex flex-col gap-3 border-b border-ink/15 pb-5 lg:flex-row lg:items-end lg:justify-between">
+                      <div>
+                        <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-blood">
+                          Box office · Card &amp; transfer
+                        </p>
+                        <p className="display mt-2 text-[clamp(1.8rem,3.2vw,2.6rem)] leading-[0.9] text-ink">
+                          CHOOSE A CATEGORY.
+                        </p>
+                      </div>
+                      <p className="max-w-md text-sm leading-relaxed text-ink/55">
+                        Reserved seats at checkout with your account. Payment is verified by
+                        Paystack, and the QR pass is issued when the order is fully paid.
+                      </p>
+                    </div>
+                  </Reveal>
+                ) : null}
+
+                <div
+                  className={`${
+                    hasWindows ? "mt-7" : "mt-10"
+                  } grid gap-6 md:grid-cols-2 xl:grid-cols-3`}
+                >
+                  {ticketTypes.map((type, index) => {
+                    const remaining = type.remaining;
+                    const sold = remaining === 0;
+                    return (
+                      <Reveal key={type.id} delay={index * 0.07} y={30}>
+                        <article
+                          className={`ticket-card flex h-full flex-col ${sold ? "opacity-55" : ""}`}
+                          style={{ ["--notch" as string]: "72%" }}
+                        >
+                          <div className="flex flex-1 flex-col p-6 sm:p-7">
+                            <div className="flex items-start justify-between gap-4">
+                              <div>
+                                <p className="font-mono text-[8px] uppercase tracking-[0.26em] text-blood">
+                                  {String(index + 1).padStart(2, "0")} · Admission
+                                </p>
+                                <h3 className="display mt-3 text-[clamp(1.7rem,3vw,2.6rem)] leading-[0.9] text-bone">
+                                  {type.name}
+                                </h3>
+                              </div>
+                              <span className="mt-1 shrink-0 border border-white/15 px-2 py-1 font-mono text-[8px] uppercase tracking-[0.16em] text-ash">
+                                {sold ? "Sold out" : "On sale"}
+                              </span>
+                            </div>
+
+                            {type.description ? (
+                              <p className="mt-4 text-[13px] leading-[1.75] text-bone/55">
+                                {type.description}
+                              </p>
+                            ) : null}
+
+                            {type.benefits.length ? (
+                              <ul className="mt-5 space-y-2">
+                                {type.benefits.map((benefit) => (
+                                  <li
+                                    key={benefit}
+                                    className="flex gap-2.5 text-[12px] leading-relaxed text-bone/65"
+                                  >
+                                    <Check
+                                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blood/80"
+                                      aria-hidden
+                                    />
+                                    {benefit}
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : null}
+
+                            <div className="mt-auto pt-6">
+                              <Availability remaining={remaining} capacity={type.capacity} />
+                            </div>
+                          </div>
+
+                          <div className="ticket-stub flex items-end justify-between gap-4 border-t border-white/10 bg-white/[0.02] p-6 sm:p-7">
+                            <div>
+                              <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-ash">
+                                Per seat
+                              </p>
+                              <p className="mt-1.5 font-display text-[clamp(1.6rem,3vw,2.2rem)] leading-none text-bone">
+                                {formatMoney(type.price_kobo)}
+                              </p>
+                              {installmentsOn && !sold ? (
+                                <p className="mt-2 font-mono text-[8px] uppercase tracking-[0.14em] text-ash">
+                                  or{" "}
+                                  {formatMoney(
+                                    Math.floor(
+                                      (type.price_kobo * event.installment_initial_percent) / 100,
+                                    ),
+                                  )}{" "}
+                                  deposit
+                                </p>
+                              ) : null}
+                            </div>
+                            {sold ? (
+                              <span className="border border-white/10 px-4 py-3 font-mono text-[9px] uppercase tracking-[0.18em] text-ash">
+                                Unavailable
+                              </span>
+                            ) : (
+                              <Link
+                                href={`/checkout?type=${type.id}`}
+                                className="btn-primary !px-5 !py-3.5"
+                              >
+                                Choose
+                                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                              </Link>
+                            )}
+                          </div>
+                        </article>
+                      </Reveal>
+                    );
+                  })}
+                </div>
+
+                {soldOut ? (
+                  <Reveal className="mt-8" delay={0.1}>
+                    <div className="border border-blood/30 bg-blood/[0.04] p-5 text-sm text-ink/70">
+                      {content.soldOut}
+                    </div>
+                  </Reveal>
+                ) : null}
+              </>
             ) : null}
 
             <Reveal className="mt-12" delay={0.15}>
@@ -251,11 +403,11 @@ export function TicketsSection({
               <div className="flex flex-col gap-4 font-mono text-[9px] uppercase tracking-[0.16em] text-ink/50 sm:flex-row sm:items-center sm:justify-between">
                 <p className="inline-flex items-start gap-2.5">
                   <Lock className="mt-px h-3.5 w-3.5 shrink-0 text-blood" aria-hidden />
-                  Secure checkout via Paystack · Card, bank transfer and USSD
+                  Secure payment via Paystack · server-verified
                 </p>
                 <p className="inline-flex items-start gap-2.5">
                   <QrCode className="mt-px h-3.5 w-3.5 shrink-0 text-blood" aria-hidden />
-                  QR entry · PDF pass · one scan per ticket
+                  QR pass · one scan per ticket
                 </p>
               </div>
             </Reveal>

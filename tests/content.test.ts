@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { defaultContent, mergeContent } from "@/lib/content";
-import { contentSchema, eventSettingsSchema } from "@/lib/validation";
+import { contentSchema, eventSettingsSchema, shopClaimSchema } from "@/lib/validation";
 
 describe("mergeContent", () => {
   it("returns the editorial defaults when no stored content exists", () => {
@@ -60,6 +60,44 @@ describe("mergeContent", () => {
     const partial = mergeContent({ hero: { headline: "A DIFFERENT\nNIGHT." } });
     expect(partial.hero.slides).toEqual(defaultContent.hero.slides);
   });
+
+  it("ships the organiser's contact details and upgrades the legacy placeholder", () => {
+    expect(defaultContent.contact.email).toBe("nag.fupre@gmail.com");
+    expect(defaultContent.contact.socials).toEqual([
+      { label: "Instagram", url: "https://instagram.com/nfcsartgroup_fupre" },
+    ]);
+    const legacy = mergeContent({ contact: { email: "hello@artfiesta.example" } });
+    expect(legacy.contact.email).toBe("nag.fupre@gmail.com");
+    const custom = mergeContent({ contact: { email: "box@example.com" } });
+    expect(custom.contact.email).toBe("box@example.com");
+  });
+
+  it("ships both Paystack payment windows and keeps them editable", () => {
+    const windows = defaultContent.tickets.paymentWindows;
+    expect(windows.map((item) => item.label)).toEqual(["Premium seats", "Regular seats"]);
+    expect(windows.map((item) => item.url)).toEqual([
+      "https://paystack.shop/pay/97xzeqbuxq",
+      "https://paystack.shop/pay/uakw7m25ue",
+    ]);
+
+    // Existing stored content saved before payment windows existed falls back.
+    const oldStored = mergeContent({ tickets: { note: "Old note" } });
+    expect(oldStored.tickets.paymentWindows).toEqual(defaultContent.tickets.paymentWindows);
+    expect(oldStored.tickets.note).toBe("Old note");
+
+    // Admin can replace or remove the windows.
+    const replaced = mergeContent({
+      tickets: {
+        paymentWindows: [
+          { id: "vip", label: "VIP", description: "Front row", url: "https://paystack.shop/pay/vip" },
+        ],
+      },
+    });
+    expect(replaced.tickets.paymentWindows).toEqual([
+      { id: "vip", label: "VIP", description: "Front row", url: "https://paystack.shop/pay/vip" },
+    ]);
+    expect(mergeContent({ tickets: { paymentWindows: [] } }).tickets.paymentWindows).toEqual([]);
+  });
 });
 
 describe("contentSchema", () => {
@@ -76,6 +114,40 @@ describe("contentSchema", () => {
       },
     };
     expect(contentSchema.safeParse(bad).success).toBe(false);
+  });
+
+  it("rejects a payment window without a real http(s) link", () => {
+    const bad = {
+      ...defaultContent,
+      tickets: {
+        ...defaultContent.tickets,
+        paymentWindows: [
+          { id: "bad", label: "Bad link", description: "", url: "javascript:alert(1)" },
+        ],
+      },
+    };
+    expect(contentSchema.safeParse(bad).success).toBe(false);
+  });
+});
+
+describe("shopClaimSchema", () => {
+  const base = {
+    windowId: "premium-seats",
+    reference: "  T1234 5678 ",
+    fullName: "Ada Obi",
+    email: "ADA@Example.com ",
+    phone: "08012345678",
+  };
+
+  it("normalises the Paystack reference and email", () => {
+    const parsed = shopClaimSchema.parse(base);
+    expect(parsed.reference).toBe("T12345678");
+    expect(parsed.email).toBe("ada@example.com");
+  });
+
+  it("rejects a missing reference or short phone number", () => {
+    expect(shopClaimSchema.safeParse({ ...base, reference: " " }).success).toBe(false);
+    expect(shopClaimSchema.safeParse({ ...base, phone: "123" }).success).toBe(false);
   });
 });
 

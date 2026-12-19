@@ -47,7 +47,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Could not check in this ticket." }, { status: 500 });
   }
 
-  return NextResponse.json(data, {
+  let result: unknown = data;
+  const primary = data as { result?: string } | null;
+  if (primary?.result === "invalid") {
+    // Payment-window passes live in shop_passes. Older databases without
+    // migration 0006 simply return the original invalid result.
+    const shop = await admin.rpc("check_in_shop_pass", {
+      p_code: parsed.data.code,
+      p_staff_id: session.user.id,
+      p_force: force,
+    });
+    if (!shop.error && shop.data) result = shop.data;
+  }
+
+  return NextResponse.json(result, {
     headers: { "Cache-Control": "no-store" },
   });
 }

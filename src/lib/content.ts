@@ -135,14 +135,32 @@ export const defaultContent: SiteContent = {
     eyebrow: "06 / Admissions",
     title: "CLAIM YOUR\nPLACE.",
     accent: "PLACE.",
-    note: "Only 500 seats. Every ticket is personal, seat-numbered and verified at the door.",
+    note: "Only 500 seats. Every ticket is personal, QR-verified and checked once at the door.",
     soldOut: "The house is full. Join the waitlist at the contact address below.",
+    paymentWindows: [
+      {
+        id: "premium-seats",
+        label: "Premium seats",
+        description:
+          "Pay for Premium seats in the secure Paystack payment window, then claim your QR pass.",
+        url: "https://paystack.shop/pay/97xzeqbuxq",
+      },
+      {
+        id: "regular-seats",
+        label: "Regular seats",
+        description:
+          "Pay for Regular seats in the secure Paystack payment window, then claim your QR pass.",
+        url: "https://paystack.shop/pay/uakw7m25ue",
+      },
+    ],
   },
   contact: {
-    email: "hello@artfiesta.example",
+    email: "nag.fupre@gmail.com",
     phone: "",
     location: "Warri, Delta State",
-    socials: [],
+    socials: [
+      { label: "Instagram", url: "https://instagram.com/nfcsartgroup_fupre" },
+    ],
   },
   legal: {
     terms: `These terms govern the purchase and use of tickets for ART FIESTA AT 10. By purchasing a ticket you agree to them.
@@ -259,6 +277,35 @@ export function mergeContent(raw: unknown): SiteContent {
       )
     : defaultContent.contact.socials;
 
+  const paymentWindows = Array.isArray(tickets.paymentWindows)
+    ? (tickets.paymentWindows as SiteContent["tickets"]["paymentWindows"])
+        .filter(
+          (item) =>
+            item &&
+            typeof item.label === "string" &&
+            item.label.trim().length > 0 &&
+            typeof item.url === "string" &&
+            /^https?:\/\/[^\s]+$/i.test(item.url.trim()),
+        )
+        .slice(0, 8)
+        .map((item, index) => ({
+          id:
+            typeof item.id === "string" && item.id.trim()
+              ? item.id.trim().slice(0, 80)
+              : `payment-window-${index + 1}`,
+          label: item.label.trim().slice(0, 80),
+          description:
+            typeof item.description === "string" ? item.description.trim().slice(0, 300) : "",
+          url: item.url.trim().slice(0, 600),
+        }))
+    : defaultContent.tickets.paymentWindows;
+
+  // The placeholder address from the starter content should never survive a
+  // deployment that saved its content before the organiser's details were set.
+  const rawEmail = text(contact, "email", defaultContent.contact.email);
+  const contactEmail =
+    rawEmail === "hello@artfiesta.example" ? defaultContent.contact.email : rawEmail;
+
   const paragraphs = (record: Record<string, unknown>, key: string, fallback: string[]) => {
     const list = Array.isArray(record[key])
       ? (record[key] as unknown[]).filter(
@@ -336,9 +383,10 @@ export function mergeContent(raw: unknown): SiteContent {
       accent: text(tickets, "accent", defaultContent.tickets.accent),
       note: text(tickets, "note", defaultContent.tickets.note),
       soldOut: text(tickets, "soldOut", defaultContent.tickets.soldOut),
+      paymentWindows,
     },
     contact: {
-      email: text(contact, "email", defaultContent.contact.email),
+      email: contactEmail,
       phone: text(contact, "phone", defaultContent.contact.phone),
       location: text(contact, "location", defaultContent.contact.location),
       socials,

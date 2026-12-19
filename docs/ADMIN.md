@@ -73,6 +73,31 @@ Use **Public status** to move the event between draft, published and archived. P
 
 Uploads use short-lived signed URLs and go directly to the Supabase **media** bucket. Limits: 200 MB per video, 12 MB per image; JPEG, PNG, WebP, AVIF, MP4, WebM and QuickTime. If upload fails, paste a public URL instead. Only admins can mint upload signatures.
 
+### Contact details
+
+**Site content → Contact** edits the email, phone, location line and social links shown in the footer, legal pages, login help and pass-claim flow. The site ships with `nag.fupre@gmail.com` and Instagram `@nfcsartgroup_fupre`; the footer also shows the Instagram handle beneath the label.
+
+### Payment windows
+
+**Site content → Admissions → Payment windows** manages the external Paystack Shop links shown in the public Admissions section. The site ships with:
+
+- **Premium seats** — `https://paystack.shop/pay/97xzeqbuxq`
+- **Regular seats** — `https://paystack.shop/pay/uakw7m25ue`
+
+Each window has a label, short description and Paystack link, and can be reordered, replaced or removed. Leave none to hide the payment-window box office. Payment-window passes are one QR pass per confirmed payment; guests claim them at `/claim` using the payment reference from their Paystack receipt.
+
+## Payment claims
+
+**Admin → Payment claims** lists QR pass claims submitted from `/claim`.
+
+- When Paystack is configured and confirms the reference, the QR pass is issued automatically, emailed to the customer and shown at `/pass/<token>`; most claims never need manual work.
+- If Paystack cannot confirm immediately (or is not configured), the claim is saved as **Awaiting confirmation** and an optional alert goes to `ADMIN_EMAIL` (or the site contact email).
+- **Verify & issue pass** asks Paystack again and issues the pass on success.
+- **Approve manually** issues the pass after you have checked the payment in your Paystack dashboard.
+- **Decline** closes a pending claim without issuing a pass.
+
+The customer must use the same email address they entered on Paystack. Payment-window passes use open seating (no seat number) and are checked in through `/scan` like any other pass. Installment plans are not available for payment-window passes yet.
+
 ## Orders
 
 **Admin → Orders** lists every order with filters. Open an order to:

@@ -35,6 +35,70 @@ export interface SocialLink {
   url: string;
 }
 
+/** An external Paystack Shop payment window linked from Admissions. */
+export interface PaymentWindow {
+  id: string;
+  label: string;
+  description: string;
+  url: string;
+}
+
+export type ShopClaimStatus = "pending" | "verified" | "rejected";
+export type ShopPassStatus = "issued" | "checked_in" | "cancelled" | "refunded";
+
+export interface ShopClaimRecord {
+  id: string;
+  reference: string;
+  provider_transaction_id: string | null;
+  window_id: string;
+  window_label: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  amount_kobo: number | null;
+  currency: string;
+  channel: string | null;
+  status: ShopClaimStatus;
+  verification_source: string | null;
+  verified_at: string | null;
+  verified_by: string | null;
+  rejection_reason: string | null;
+  provider_payload: Record<string, unknown> | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ShopPassRecord {
+  id: string;
+  claim_id: string;
+  event_id: string;
+  ticket_code: string;
+  qr_token: string;
+  attendee_name: string;
+  email: string;
+  phone: string;
+  category_label: string;
+  status: ShopPassStatus;
+  issued_at: string;
+  checked_in_at: string | null;
+  checked_in_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ShopPassView {
+  pass: ShopPassRecord;
+  claim: ShopClaimRecord;
+  event: EventRecord;
+}
+
+export interface ShopClaimWithPass extends ShopClaimRecord {
+  pass: Pick<
+    ShopPassRecord,
+    "id" | "ticket_code" | "qr_token" | "status" | "issued_at" | "checked_in_at"
+  > | null;
+}
+
 export interface ExperienceItem {
   id: string;
   act: string;
@@ -133,6 +197,7 @@ export interface SiteContent {
     accent: string;
     note: string;
     soldOut: string;
+    paymentWindows: PaymentWindow[];
   };
   contact: {
     email: string;

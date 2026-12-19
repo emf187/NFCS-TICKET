@@ -25,7 +25,7 @@ const TABS = [
   { key: "experience", label: "The night", preview: "/#experience" },
   { key: "archive", label: "Archive", preview: "/#archive" },
   { key: "trailer", label: "Trailer", preview: "/#trailer" },
-  { key: "tickets", label: "Admissions copy", preview: "/#tickets" },
+  { key: "tickets", label: "Admissions", preview: "/#tickets" },
   { key: "contact", label: "Contact", preview: "/#contact" },
   { key: "legal", label: "Legal", preview: "/legal/terms" },
 ] as const;
@@ -238,6 +238,20 @@ export function ContentEditor({ initialContent }: { initialContent: SiteContent 
     });
   }
 
+  function movePaymentWindow(index: number, direction: -1 | 1) {
+    setContent((current) => {
+      const items = [...current.tickets.paymentWindows];
+      const target = index + direction;
+      if (target < 0 || target >= items.length) return current;
+      const moving = items[index];
+      const displaced = items[target];
+      if (!moving || !displaced) return current;
+      items[index] = displaced;
+      items[target] = moving;
+      return { ...current, tickets: { ...current.tickets, paymentWindows: items } };
+    });
+  }
+
   function updateHeroSlide(id: string, value: Partial<HeroSlide>) {
     setContent((current) => ({
       ...current,
@@ -344,6 +358,16 @@ export function ContentEditor({ initialContent }: { initialContent: SiteContent 
       setTab("archive");
       setError(
         `Archive item ${badArchive + 1} needs a poster image, a year and a title. Fill it in or remove it.`,
+      );
+      return;
+    }
+    const badWindow = content.tickets.paymentWindows.findIndex(
+      (item) => !item.label.trim() || !/^https?:\/\/[^\s]+$/i.test(item.url.trim()),
+    );
+    if (badWindow !== -1) {
+      setTab("tickets");
+      setError(
+        `Payment window ${badWindow + 1} needs a label and a full http(s) Paystack link. Fill it in or remove it.`,
       );
       return;
     }
@@ -1235,57 +1259,186 @@ export function ContentEditor({ initialContent }: { initialContent: SiteContent 
         ) : null}
 
         {tab === "tickets" ? (
-          <Card
-            title="Admissions copy"
-            hint="This is only the wording around the box office. Categories, prices and capacity are managed under Categories and Settings — never here."
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                id="tickets-eyebrow"
-                label="Eyebrow"
-                value={content.tickets.eyebrow}
-                maxLength={120}
-                onChange={(value) => patch("tickets", { eyebrow: value })}
-              />
-              <Field
-                id="tickets-accent"
-                label="Accent phrase"
-                value={content.tickets.accent}
-                maxLength={80}
-                onChange={(value) => patch("tickets", { accent: value })}
-              />
-              <div className="sm:col-span-2">
+          <>
+            <Card
+              title="Admissions copy"
+              hint="This is only the wording around the box office. Categories, prices and capacity are managed under Categories and Settings — never here."
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
                 <Field
-                  id="tickets-title"
-                  label="Title"
-                  value={content.tickets.title}
-                  rows={3}
-                  maxLength={200}
-                  onChange={(value) => patch("tickets", { title: value })}
+                  id="tickets-eyebrow"
+                  label="Eyebrow"
+                  value={content.tickets.eyebrow}
+                  maxLength={120}
+                  onChange={(value) => patch("tickets", { eyebrow: value })}
                 />
-              </div>
-              <div className="sm:col-span-2">
                 <Field
-                  id="tickets-note"
-                  label="Note"
-                  value={content.tickets.note}
-                  rows={3}
-                  maxLength={500}
-                  onChange={(value) => patch("tickets", { note: value })}
+                  id="tickets-accent"
+                  label="Accent phrase"
+                  value={content.tickets.accent}
+                  maxLength={80}
+                  onChange={(value) => patch("tickets", { accent: value })}
                 />
+                <div className="sm:col-span-2">
+                  <Field
+                    id="tickets-title"
+                    label="Title"
+                    value={content.tickets.title}
+                    rows={3}
+                    maxLength={200}
+                    onChange={(value) => patch("tickets", { title: value })}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Field
+                    id="tickets-note"
+                    label="Note"
+                    value={content.tickets.note}
+                    rows={3}
+                    maxLength={500}
+                    onChange={(value) => patch("tickets", { note: value })}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Field
+                    id="tickets-soldout"
+                    label="Sold-out message"
+                    value={content.tickets.soldOut}
+                    rows={2}
+                    maxLength={500}
+                    onChange={(value) => patch("tickets", { soldOut: value })}
+                  />
+                </div>
               </div>
-              <div className="sm:col-span-2">
-                <Field
-                  id="tickets-soldout"
-                  label="Sold-out message"
-                  value={content.tickets.soldOut}
-                  rows={2}
-                  maxLength={500}
-                  onChange={(value) => patch("tickets", { soldOut: value })}
-                />
+            </Card>
+
+            <Card
+              title="Payment windows"
+              hint="External Paystack Shop links shown in Admissions. Customers pay in the window, then claim a QR pass with their Paystack reference. Remove every window to hide this section."
+            >
+              {content.tickets.paymentWindows.length === 0 ? (
+                <p className="text-[11px] leading-relaxed text-ash">
+                  No payment windows yet. Add one when you have a live Paystack link.
+                </p>
+              ) : null}
+              <div className="space-y-3">
+                {content.tickets.paymentWindows.map((window, index) => (
+                  <div key={window.id} className="border border-white/10 bg-ink/40 p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="font-mono text-[8px] uppercase tracking-[0.18em] text-ash">
+                        Window {String(index + 1).padStart(2, "0")}
+                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => movePaymentWindow(index, -1)}
+                          disabled={index === 0}
+                          className="inline-flex h-8 w-8 items-center justify-center border border-white/10 text-ash transition-colors hover:border-blood hover:text-bone disabled:opacity-30"
+                          aria-label={`Move payment window ${index + 1} up`}
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" aria-hidden />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => movePaymentWindow(index, 1)}
+                          disabled={index === content.tickets.paymentWindows.length - 1}
+                          className="inline-flex h-8 w-8 items-center justify-center border border-white/10 text-ash transition-colors hover:border-blood hover:text-bone disabled:opacity-30"
+                          aria-label={`Move payment window ${index + 1} down`}
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" aria-hidden />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            patch("tickets", {
+                              paymentWindows: content.tickets.paymentWindows.filter(
+                                (entry) => entry.id !== window.id,
+                              ),
+                            })
+                          }
+                          className="inline-flex h-8 w-8 items-center justify-center border border-white/10 text-ash transition-colors hover:border-blood hover:text-bone"
+                          aria-label={`Remove payment window ${index + 1}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <Field
+                        id={`payment-window-label-${window.id}`}
+                        label="Label"
+                        value={window.label}
+                        maxLength={80}
+                        placeholder="Premium seats"
+                        onChange={(value) =>
+                          patch("tickets", {
+                            paymentWindows: content.tickets.paymentWindows.map((entry) =>
+                              entry.id === window.id ? { ...entry, label: value } : entry,
+                            ),
+                          })
+                        }
+                      />
+                      <Field
+                        id={`payment-window-url-${window.id}`}
+                        label="Paystack link"
+                        value={window.url}
+                        maxLength={600}
+                        mono
+                        placeholder="https://paystack.shop/pay/…"
+                        onChange={(value) =>
+                          patch("tickets", {
+                            paymentWindows: content.tickets.paymentWindows.map((entry) =>
+                              entry.id === window.id ? { ...entry, url: value } : entry,
+                            ),
+                          })
+                        }
+                      />
+                      <div className="sm:col-span-2">
+                        <Field
+                          id={`payment-window-description-${window.id}`}
+                          label="Short description"
+                          value={window.description}
+                          rows={2}
+                          maxLength={300}
+                          onChange={(value) =>
+                            patch("tickets", {
+                              paymentWindows: content.tickets.paymentWindows.map((entry) =>
+                                entry.id === window.id ? { ...entry, description: value } : entry,
+                              ),
+                            })
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
-            </div>
-          </Card>
+              {content.tickets.paymentWindows.length < 8 ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    patch("tickets", {
+                      paymentWindows: [
+                        ...content.tickets.paymentWindows,
+                        {
+                          id:
+                            typeof crypto !== "undefined"
+                              ? crypto.randomUUID()
+                              : `payment-window-${Date.now()}`,
+                          label: "",
+                          description: "",
+                          url: "",
+                        },
+                      ],
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 border border-white/15 px-3 py-2 font-mono text-[8px] uppercase tracking-[0.14em] text-bone/70 transition-colors hover:border-blood hover:text-bone"
+                >
+                  <Plus className="h-3 w-3" aria-hidden /> Add payment window
+                </button>
+              ) : null}
+            </Card>
+          </>
         ) : null}
 
         {tab === "contact" ? (

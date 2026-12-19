@@ -1,8 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { AppError } from "@/lib/errors";
 import { verifyWebhookSignature } from "@/lib/paystack";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyAndApplyPayment } from "@/lib/orders";
 import { sendPostPaymentEmails } from "@/lib/notifications";
+import { handleShopPaymentWebhook } from "@/lib/shop-passes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -90,6 +92,28 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ received: true, outcome: outcome.status });
   } catch (error) {
+    // Payments made in the external Paystack Shop payment windows are not rows
+    // in our on-site `payments` table. If a matching claim is waiting, settle
+    // it; otherwise acknowledge so Paystack does not keep retrying.
+    if (error instanceof AppError && error.status === 404) {
+      let outcome: string = "ignored";
+      try {
+        outcome = await handleShopPaymentWebhook(reference);
+      } catch {
+        outcome = "failed";
+      }
+      await admin
+        .from("webhook_events")
+        .update({
+          status: "processed",
+          error: null,
+          processed_at: new Date().toISOString(),
+        })
+        .eq("provider", "paystack")
+        .eq("event_id", eventId);
+      return NextResponse.json({ received: true, outcome: `shop:${outcome}` });
+    }
+
     const message = error instanceof Error ? error.message : "Webhook processing failed";
     await admin
       .from("webhook_events")

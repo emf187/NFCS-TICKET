@@ -39,6 +39,7 @@ export default async function HomePage() {
         event={event}
         seatsRemaining={seatsRemaining}
         hasTickets={ticketTypes.length > 0}
+        hasPaymentWindows={content.tickets.paymentWindows.length > 0}
       />
       <EventDetails event={event} />
       <SeatScarcity

@@ -5,6 +5,7 @@ import {
   Banknote,
   CheckCircle2,
   Clock,
+  QrCode,
   ScanLine,
   Ticket as TicketIcon,
   Users,
@@ -347,9 +348,10 @@ export default async function AdminOverviewPage() {
         </div>
       )}
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { href: "/admin/content", title: "Site content", text: "Hero video, trailer, OFUGAGA and the archive.", icon: Clock },
+          { href: "/admin/claims", title: "Payment claims", text: "Confirm Paystack window payments and issue QR passes.", icon: QrCode },
+          { href: "/admin/content", title: "Site content", text: "Hero video, trailer, OFUGAGA, payment links and the archive.", icon: Clock },
           { href: "/admin/tickets", title: "Categories", text: "Create and price admissions. No code changes.", icon: TicketIcon },
           { href: "/scan", title: "Door scanner", text: "Admit passes. Repeat scans are flagged.", icon: ScanLine },
         ].map((item) => {

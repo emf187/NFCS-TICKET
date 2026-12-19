@@ -33,6 +33,21 @@ export const checkoutSchema = z.object({
 
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 
+export const shopClaimSchema = z.object({
+  windowId: z.string().trim().min(1, "Choose a payment window.").max(80),
+  reference: z
+    .string()
+    .trim()
+    .min(3, "Enter the payment reference from your Paystack receipt.")
+    .max(120, "That payment reference is too long.")
+    .transform((value) => value.replace(/\s+/g, "")),
+  fullName: attendeeSchema.shape.fullName,
+  email: attendeeSchema.shape.email,
+  phone: attendeeSchema.shape.phone,
+});
+
+export type ShopClaimInput = z.infer<typeof shopClaimSchema>;
+
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address."),
 });
@@ -173,6 +188,20 @@ export const contentSchema = z.object({
     accent: z.string().max(80),
     note: z.string().max(500),
     soldOut: z.string().max(500),
+    paymentWindows: z
+      .array(
+        z.object({
+          id: z.string().trim().min(1).max(80),
+          label: z.string().trim().min(1, "Give the payment window a label.").max(80),
+          description: z.string().trim().max(300),
+          url: z
+            .string()
+            .trim()
+            .max(600)
+            .regex(/^https?:\/\/[^\s]+$/i, "Enter a full http(s) payment link."),
+        }),
+      )
+      .max(8),
   }),
   contact: z.object({
     email: z.string().max(200),

@@ -19,6 +19,7 @@ Run the files in `supabase/migrations/` **in numeric order**:
 3. `0003_rls.sql` — row level security policies
 4. `0004_storage.sql` — public `media` bucket and admin-only write policies
 5. `0005_admin_metrics.sql` — admin dashboard aggregate RPC
+6. `0006_paystack_shop_passes.sql` — payment-window claims, QR passes, door check-in and the organiser’s contact/payment-link defaults
 
 ### Option A — SQL editor
 
@@ -39,11 +40,13 @@ select slug, event_date, venue, address, city, capacity, status from public.even
 select count(*) from public.seats;
 select proname from pg_proc where proname in (
   'create_ticket_order', 'apply_payment', 'issue_tickets_for_order',
-  'check_in_ticket', 'release_expired_reservations', 'admin_dashboard_metrics'
+  'check_in_ticket', 'check_in_shop_pass', 'release_expired_reservations', 'admin_dashboard_metrics'
 );
 ```
 
 The seed deliberately contains **no ticket categories and no prices**. The admin creates them in `/admin/tickets`.
+
+The site content ships with the organiser’s contact details (`nag.fupre@gmail.com`, Instagram `@nfcsartgroup_fupre`) and two Paystack Shop payment windows (**Premium seats** and **Regular seats**). Both are editable under **Admin → Site content → Admissions / Contact**. Customers who pay in a payment window claim their QR pass at `/claim`; claims that Paystack cannot confirm automatically wait in **Admin → Payment claims**.
 
 The seed also pre-fills the confirmed venue: **FUPRE Auditorium**, Federal University of Petroleum Resources, Effurun, **Warri, Delta State**. Change it in **Admin → Settings → Time & place** if the plan moves. Clearing the venue or address is safe: the public site then says “to be announced” rather than inventing a place.
 

@@ -9,9 +9,11 @@ import { getBrowserSupabase } from "@/lib/supabase/client";
 export function LoginForm({
   next,
   initialError,
+  contactEmail,
 }: {
   next: string;
   initialError?: string;
+  contactEmail: string;
 }) {
   const router = useRouter();
   const [step, setStep] = useState<"email" | "code">("email");
@@ -227,7 +229,7 @@ export function LoginForm({
       <p className="mt-5 text-center font-mono text-[9px] uppercase tracking-[0.18em] text-ash">
         Trouble signing in?{" "}
         <a
-          href="mailto:hello@artfiesta.example"
+          href={`mailto:${contactEmail}`}
           className="text-bone underline decoration-blood decoration-1 underline-offset-4"
         >
           Contact the organiser

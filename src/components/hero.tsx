@@ -37,22 +37,26 @@ export function Hero({
   event,
   seatsRemaining,
   hasTickets,
+  hasPaymentWindows = false,
 }: {
   hero: SiteContent["hero"];
   feature: SiteContent["feature"];
   event: EventRecord;
   seatsRemaining: number;
   hasTickets: boolean;
+  hasPaymentWindows?: boolean;
 }) {
   const lowSeats =
     seatsRemaining > 0 && seatsRemaining <= Math.max(20, Math.round(event.capacity * 0.12));
-  const availability = !hasTickets
-    ? "Admissions open soon"
-    : seatsRemaining <= 0
+  const availability = hasTickets
+    ? seatsRemaining <= 0
       ? "House full"
       : lowSeats
         ? `Only ${seatsRemaining} seats left`
-        : `${seatsRemaining} seats left`;
+        : `${seatsRemaining} seats left`
+    : hasPaymentWindows
+      ? "Admissions open"
+      : "Admissions open soon";
   const eventYear = formatEventYear(event.event_date, event.timezone);
 
   return (

@@ -6,6 +6,7 @@ import {
   CalendarCog,
   FileText,
   LayoutDashboard,
+  QrCode,
   ScanLine,
   Settings,
   Ticket,
@@ -15,6 +16,7 @@ import {
 const links = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/admin/orders", label: "Orders", icon: Users },
+  { href: "/admin/claims", label: "Payment claims", icon: QrCode },
   { href: "/admin/tickets", label: "Categories", icon: Ticket },
   { href: "/admin/content", label: "Site content", icon: FileText },
   { href: "/admin/settings", label: "Settings", icon: Settings },

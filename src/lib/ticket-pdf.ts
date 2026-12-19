@@ -4,7 +4,7 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
 import { ticketQrPng } from "@/lib/qr";
 import { formatEventDate, formatEventDay } from "@/lib/dates";
 import { addressLabel, locationLabel } from "@/lib/event-display";
-import type { TicketPass } from "@/lib/types";
+import type { EventRecord, ShopPassView, TicketPass } from "@/lib/types";
 
 const INK = rgb(0.031, 0.031, 0.031);
 const BLOOD = rgb(0.69, 0, 0.125);
@@ -20,7 +20,18 @@ function fit(font: PDFFont, text: string, maxWidth: number, size: number): strin
   return value;
 }
 
-export async function buildTicketPdf(pass: TicketPass): Promise<Uint8Array> {
+interface PassPdfInput {
+  event: EventRecord;
+  attendeeName: string;
+  ticketCode: string;
+  category: string;
+  admissionLabel: string;
+  admissionValue: string;
+  referenceLabel: string;
+  referenceValue: string;
+}
+
+async function renderPassPdf(input: PassPdfInput): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const page = doc.addPage([595.28, 841.89]);
   const width = page.getWidth();
@@ -43,7 +54,7 @@ export async function buildTicketPdf(pass: TicketPass): Promise<Uint8Array> {
     color: WHITE,
   });
   page.drawText(
-    `${formatEventDay(pass.event.event_date, pass.event.timezone)} · ${locationLabel(pass.event)}`.toUpperCase(),
+    `${formatEventDay(input.event.event_date, input.event.timezone)} · ${locationLabel(input.event)}`.toUpperCase(),
     {
       x: 48,
       y: height - 104,
@@ -68,7 +79,7 @@ export async function buildTicketPdf(pass: TicketPass): Promise<Uint8Array> {
     color: BLOOD,
   });
 
-  page.drawText(fit(bold, pass.attendee.full_name.toUpperCase(), 380, 17), {
+  page.drawText(fit(bold, input.attendeeName.toUpperCase(), 380, 17), {
     x: 48,
     y: height - 226,
     size: 17,
@@ -101,10 +112,10 @@ export async function buildTicketPdf(pass: TicketPass): Promise<Uint8Array> {
     cursor -= 62;
   };
 
-  row("Attendee", pass.attendee.full_name);
-  row("Seat", `Seat ${pass.seatNumber}`);
-  row("Category", pass.ticketType.name);
-  row("Order", pass.order.reference, 12);
+  row("Attendee", input.attendeeName);
+  row(input.admissionLabel, input.admissionValue);
+  row("Category", input.category);
+  row(input.referenceLabel, input.referenceValue, 12);
 
   // Details panel
   const panelY = 190;
@@ -124,7 +135,7 @@ export async function buildTicketPdf(pass: TicketPass): Promise<Uint8Array> {
     font: bold,
     color: ASH,
   });
-  page.drawText(fit(sans, formatEventDate(pass.event.event_date), 300, 11), {
+  page.drawText(fit(sans, formatEventDate(input.event.event_date), 300, 11), {
     x: 68,
     y: panelY + 68,
     size: 11,
@@ -139,7 +150,7 @@ export async function buildTicketPdf(pass: TicketPass): Promise<Uint8Array> {
     color: ASH,
   });
   page.drawText(
-    fit(sans, [pass.event.venue, pass.event.city].filter(Boolean).join(", "), 320, 11),
+    fit(sans, [input.event.venue, input.event.city].filter(Boolean).join(", "), 320, 11),
     {
       x: 68,
       y: panelY + 24,
@@ -150,7 +161,7 @@ export async function buildTicketPdf(pass: TicketPass): Promise<Uint8Array> {
   );
 
   // QR panel
-  const qr = await doc.embedPng(await ticketQrPng(pass.ticket.ticket_code));
+  const qr = await doc.embedPng(await ticketQrPng(input.ticketCode));
   const qrSize = 150;
   page.drawRectangle({
     x: width - 48 - qrSize - 14,
@@ -174,7 +185,7 @@ export async function buildTicketPdf(pass: TicketPass): Promise<Uint8Array> {
     font: bold,
     color: ASH,
   });
-  page.drawText(pass.ticket.ticket_code, {
+  page.drawText(input.ticketCode, {
     x: width - 48 - qrSize - 14 + 14,
     y: 226,
     size: 8,
@@ -187,7 +198,7 @@ export async function buildTicketPdf(pass: TicketPass): Promise<Uint8Array> {
     { x: 48, y: 108, size: 8, font: serifItalic, color: ASH },
   );
   page.drawText(
-    `${pass.event.name} · ${addressLabel(pass.event)} · Support: see the website`,
+    `${input.event.name} · ${addressLabel(input.event)} · Support: see the website`,
     { x: 48, y: 92, size: 7, font: sans, color: ASH },
   );
   page.drawText("ART FIESTA AT 10", {
@@ -206,4 +217,31 @@ export async function buildTicketPdf(pass: TicketPass): Promise<Uint8Array> {
   });
 
   return doc.save();
+}
+
+export async function buildTicketPdf(pass: TicketPass): Promise<Uint8Array> {
+  return renderPassPdf({
+    event: pass.event,
+    attendeeName: pass.attendee.full_name,
+    ticketCode: pass.ticket.ticket_code,
+    category: pass.ticketType.name,
+    admissionLabel: "Seat",
+    admissionValue: `Seat ${pass.seatNumber}`,
+    referenceLabel: "Order",
+    referenceValue: pass.order.reference,
+  });
+}
+
+/** Printable pass for a verified Paystack payment-window claim (no numbered seat). */
+export async function buildShopPassPdf(view: ShopPassView): Promise<Uint8Array> {
+  return renderPassPdf({
+    event: view.event,
+    attendeeName: view.pass.attendee_name,
+    ticketCode: view.pass.ticket_code,
+    category: view.pass.category_label,
+    admissionLabel: "Admission",
+    admissionValue: "Open seating · one scan",
+    referenceLabel: "Reference",
+    referenceValue: view.claim.reference,
+  });
 }

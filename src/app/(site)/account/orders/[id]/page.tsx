@@ -19,6 +19,7 @@ import {
   paymentStatusLabel,
 } from "@/components/status-badge";
 import { requireUser } from "@/lib/auth";
+import { mergeContent } from "@/lib/content";
 import { formatDateShort, formatDateTime, formatDueDate, formatEventDate } from "@/lib/dates";
 import { locationLabel } from "@/lib/event-display";
 import { nextInstallmentPayment } from "@/lib/installments";
@@ -60,6 +61,7 @@ export default async function OrderDetailPage({
   const session = await requireUser(`/account/orders/${id}`);
   const order = await getOrderForUser(id, session.user.id).catch(() => null);
   if (!order) notFound();
+  const contactEmail = mergeContent(order.event?.content).contact.email;
 
   const next = nextInstallmentPayment(
     order.installments,
@@ -387,7 +389,7 @@ export default async function OrderDetailPage({
               <p>
                 Questions?{" "}
                 <a
-                  href="mailto:hello@artfiesta.example"
+                  href={`mailto:${contactEmail}`}
                   className="text-bone underline decoration-blood underline-offset-4"
                 >
                   Contact the organiser

@@ -22,6 +22,7 @@ interface EmailInput {
   template: string;
   userId?: string | null;
   orderId?: string | null;
+  attachments?: { filename: string; content: Buffer }[];
 }
 
 export async function sendEmail(input: EmailInput): Promise<{ sent: boolean; id?: string }> {
@@ -45,6 +46,7 @@ export async function sendEmail(input: EmailInput): Promise<{ sent: boolean; id?
     to: [input.to],
     subject: input.subject,
     html: input.html,
+    ...(input.attachments?.length ? { attachments: input.attachments } : {}),
   });
 
   await admin?.from("email_logs").insert({

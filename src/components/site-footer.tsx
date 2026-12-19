@@ -4,6 +4,18 @@ import type { EventRecord, SiteContent } from "@/lib/types";
 import { formatEventDate } from "@/lib/dates";
 import { addressLabel } from "@/lib/event-display";
 
+/** Show the handle under Instagram links, e.g. "Instagram" + "@nfcsartgroup_fupre". */
+function socialHandle(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (!/(^|\.)instagram\.com$/i.test(parsed.hostname)) return null;
+    const handle = parsed.pathname.split("/").filter(Boolean)[0];
+    return handle ? `@${handle.replace(/^@/, "")}` : null;
+  } catch {
+    return null;
+  }
+}
+
 export function SiteFooter({
   content,
   event,
@@ -103,18 +115,26 @@ export function SiteFooter({
             <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-ash">Follow</p>
             {content.contact.socials.length ? (
               <ul className="mt-4 space-y-2.5">
-                {content.contact.socials.map((social) => (
-                  <li key={social.label}>
-                    <a
-                      href={social.url}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className="text-sm text-bone/70 transition-colors hover:text-bone"
-                    >
-                      {social.label}
-                    </a>
-                  </li>
-                ))}
+                {content.contact.socials.map((social) => {
+                  const handle = socialHandle(social.url);
+                  return (
+                    <li key={`${social.label}-${social.url}`}>
+                      <a
+                        href={social.url}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="block text-sm text-bone/70 transition-colors hover:text-bone"
+                      >
+                        {social.label}
+                        {handle ? (
+                          <span className="mt-0.5 block font-mono text-[9px] tracking-[0.08em] text-ash">
+                            {handle}
+                          </span>
+                        ) : null}
+                      </a>
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <p className="mt-4 text-sm leading-relaxed text-ash">

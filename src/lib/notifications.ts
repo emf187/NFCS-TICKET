@@ -1,5 +1,6 @@
 import "server-only";
 
+import { defaultContent } from "@/lib/content";
 import { env } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { escapeHtml, emailLayout, sendEmail, sendInstallmentReminderEmail, sendOrderCreatedEmail } from "@/lib/email";
@@ -7,7 +8,14 @@ import { formatMoney } from "@/lib/money";
 import { formatDateTime, formatDueDate, formatEventDay } from "@/lib/dates";
 import { locationLabel } from "@/lib/event-display";
 import { hydrateOrder } from "@/lib/orders";
-import type { EventRecord, OrderWithDetails, PaymentRecord } from "@/lib/types";
+import { ticketQrPng } from "@/lib/qr";
+import type {
+  EventRecord,
+  OrderWithDetails,
+  PaymentRecord,
+  ShopClaimRecord,
+  ShopPassView,
+} from "@/lib/types";
 
 function eventEmailLine(event: EventRecord | null | undefined): string | undefined {
   if (!event) return undefined;
@@ -211,6 +219,88 @@ export async function sendPostPaymentEmails(reference: string): Promise<void> {
       });
     }
   }
+}
+
+/**
+ * Send a payment-window customer their QR admission pass, with the QR PNG
+ * attached so it can be shown offline at the door as well as opened online.
+ */
+export async function sendShopPassEmail(view: ShopPassView): Promise<boolean> {
+  const { pass, claim, event } = view;
+  const passUrl = `${env.appUrl}/pass/${pass.qr_token}`;
+  const pdfUrl = `${env.appUrl}/api/passes/${pass.qr_token}/pdf`;
+  const amountLine =
+    claim.amount_kobo && claim.amount_kobo > 0 ? formatMoney(claim.amount_kobo) : "Confirmed";
+  let attachments: { filename: string; content: Buffer }[] | undefined;
+  try {
+    attachments = [
+      { filename: `AF10-${pass.ticket_code}.png`, content: await ticketQrPng(pass.ticket_code) },
+    ];
+  } catch {
+    attachments = undefined;
+  }
+
+  const result = await sendEmail({
+    to: pass.email,
+    subject: `Your QR pass — ${claim.window_label} · ART FIESTA AT 10`,
+    html: emailLayout({
+      preheader: `Your QR pass for ${event.name} is ready.`,
+      heading: "Your QR pass is ready.",
+      body: `
+        <p style="margin:0 0 16px;">Hello ${escapeHtml(pass.attendee_name)},</p>
+        <p style="margin:0 0 16px;">Your Paystack payment for <strong>${escapeHtml(claim.window_label)}</strong> is confirmed. Your personal QR admission pass is ready — the QR image is attached to this email and also opens from the link below.</p>
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0;width:100%;font-size:13px;color:#cfc6c6;">
+          <tr><td style="padding:8px 0;border-bottom:1px solid #241416;">Pass</td><td align="right" style="padding:8px 0;border-bottom:1px solid #241416;color:#F5F1F1;">${escapeHtml(claim.window_label)}</td></tr>
+          <tr><td style="padding:8px 0;border-bottom:1px solid #241416;">Paid</td><td align="right" style="padding:8px 0;border-bottom:1px solid #241416;color:#F5F1F1;">${escapeHtml(amountLine)}</td></tr>
+          <tr><td style="padding:8px 0;border-bottom:1px solid #241416;">Paystack reference</td><td align="right" style="padding:8px 0;border-bottom:1px solid #241416;color:#F5F1F1;font-family:monospace;">${escapeHtml(claim.reference)}</td></tr>
+          <tr><td style="padding:8px 0;">Pass code</td><td align="right" style="padding:8px 0;color:#F5F1F1;font-family:monospace;">${escapeHtml(pass.ticket_code)}</td></tr>
+        </table>
+        <p style="margin:0 0 16px;">${escapeHtml(event.name)} · ${formatDateTime(event.event_date)} · ${escapeHtml(locationLabel(event))}.</p>
+        <p style="margin:0 0 16px;">One person, one scan. Open the pass online or show the attached QR image at the door. You can also download the printable PDF from your pass page.</p>
+        <p style="margin:0;">Keep this pass private — anyone with the link or QR can use it once.</p>`,
+      ctaLabel: "Open my QR pass",
+      ctaUrl: passUrl,
+      footnote: `Printable PDF: <a href="${pdfUrl}" style="color:#cfc6c6;">${pdfUrl}</a>`,
+      eventLine: eventEmailLine(event),
+    }),
+    template: "shop-pass-issued",
+    userId: null,
+    orderId: null,
+    attachments,
+  });
+  return result.sent;
+}
+
+/** Alert the organiser that a payment-window claim needs a manual look. */
+export async function sendShopClaimPendingEmail(claim: ShopClaimRecord): Promise<void> {
+  const admin = createAdminClient();
+  if (!admin) return;
+  const to = env.adminEmail || defaultContent.contact.email;
+  await sendEmail({
+    to,
+    subject: `Payment claim awaiting confirmation — ${claim.reference}`,
+    html: emailLayout({
+      preheader: "A payment-window customer is waiting for a QR pass.",
+      heading: "A payment claim needs confirmation.",
+      body: `
+        <p style="margin:0 0 12px;">A customer submitted a Paystack payment reference for a QR pass. Paystack did not confirm it automatically, so it is waiting in the admin payment claims queue.</p>
+        <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;font-size:13px;color:#cfc6c6;">
+          <tr><td style="padding:8px 0;border-bottom:1px solid #241416;">Name</td><td align="right" style="padding:8px 0;border-bottom:1px solid #241416;color:#F5F1F1;">${escapeHtml(claim.full_name)}</td></tr>
+          <tr><td style="padding:8px 0;border-bottom:1px solid #241416;">Email</td><td align="right" style="padding:8px 0;border-bottom:1px solid #241416;color:#F5F1F1;">${escapeHtml(claim.email)}</td></tr>
+          <tr><td style="padding:8px 0;border-bottom:1px solid #241416;">Phone</td><td align="right" style="padding:8px 0;border-bottom:1px solid #241416;color:#F5F1F1;">${escapeHtml(claim.phone)}</td></tr>
+          <tr><td style="padding:8px 0;border-bottom:1px solid #241416;">Payment window</td><td align="right" style="padding:8px 0;border-bottom:1px solid #241416;color:#F5F1F1;">${escapeHtml(claim.window_label)}</td></tr>
+          <tr><td style="padding:8px 0;border-bottom:1px solid #241416;">Paystack reference</td><td align="right" style="padding:8px 0;border-bottom:1px solid #241416;color:#F5F1F1;font-family:monospace;">${escapeHtml(claim.reference)}</td></tr>
+          <tr><td style="padding:8px 0;">Claimed</td><td align="right" style="padding:8px 0;color:#F5F1F1;">${formatDateTime(claim.created_at)}</td></tr>
+        </table>
+        <p style="margin:16px 0 0;">Check the payment in your Paystack dashboard, then verify or approve it from the claims queue to generate the QR pass.</p>`,
+      ctaLabel: "Open payment claims",
+      ctaUrl: `${env.appUrl}/admin/claims`,
+      footnote: "Operational notification from the ticketing system.",
+    }),
+    template: "shop-claim-pending",
+    userId: null,
+    orderId: null,
+  });
 }
 
 /** Daily cron reminders. At most one reminder per order every 20 hours. */
