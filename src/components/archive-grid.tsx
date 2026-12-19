@@ -186,16 +186,13 @@ export function ArchiveGrid({ items }: { items: ArchiveItem[] }) {
                       className="object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
                     />
                     <div
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[72%] bg-gradient-to-t from-ink via-ink/80 to-transparent opacity-90 transition-opacity duration-500 group-hover:opacity-100"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[45%] bg-gradient-to-t from-ink via-ink/70 to-transparent opacity-90 transition-opacity duration-500 group-hover:opacity-100"
                       aria-hidden
                     />
                     <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
                       <p className="flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.2em] text-bone/80">
                         <span className="h-[2px] w-3 shrink-0 bg-blood" aria-hidden />
                         {collectionOf(item)}
-                      </p>
-                      <p className="mt-1.5 font-display text-lg leading-tight text-bone sm:text-xl">
-                        {item.title}
                       </p>
                     </div>
                   </div>
@@ -239,7 +236,7 @@ export function ArchiveGrid({ items }: { items: ArchiveItem[] }) {
                         className="object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
                       />
                       <div
-                        className="pointer-events-none absolute inset-x-0 bottom-0 h-[72%] bg-gradient-to-t from-ink via-ink/80 to-transparent opacity-90 transition-opacity duration-500 group-hover:opacity-100"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-[45%] bg-gradient-to-t from-ink via-ink/70 to-transparent opacity-90 transition-opacity duration-500 group-hover:opacity-100"
                         aria-hidden
                       />
                       <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 border border-white/15 bg-ink/75 px-2 py-1 font-mono text-[8px] uppercase tracking-[0.16em] text-bone/85 backdrop-blur-sm">
@@ -255,9 +252,6 @@ export function ArchiveGrid({ items }: { items: ArchiveItem[] }) {
                         <p className="flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.2em] text-bone/80">
                           <span className="h-[2px] w-3 shrink-0 bg-blood" aria-hidden />
                           {collectionOf(item)}
-                        </p>
-                        <p className="mt-1.5 font-display text-xl leading-tight text-bone sm:text-2xl">
-                          {item.title}
                         </p>
                       </div>
                     </div>
@@ -339,9 +333,8 @@ export function ArchiveGrid({ items }: { items: ArchiveItem[] }) {
                       </span>
                     ) : null}
                   </div>
-                  <h3 className="display mt-4 text-3xl leading-none text-bone">{current.title}</h3>
                   {current.caption ? (
-                    <p className="mt-5 text-sm leading-[1.8] text-bone/60">{current.caption}</p>
+                    <p className="mt-4 text-sm leading-[1.8] text-bone/60">{current.caption}</p>
                   ) : null}
                 </div>
 
