@@ -2,7 +2,7 @@
 
 Copy `.env.example` to `.env.local` for local development. On Vercel, add the same values under **Project → Settings → Environment Variables** for Production, Preview and Development.
 
-The public site is designed to build and render with **no secrets at all**. In that state it shows the editorial content, an empty archive, no ticket categories and an “admissions open soon” state. Payments, email, ticket issuing and admin data require a real Supabase project.
+The public site is designed to build and render with **no secrets at all**. In that state it shows the editorial content, the bundled archive gallery, no ticket categories and an “admissions open soon” state. Payments, email, ticket issuing and admin data require a real Supabase project.
 
 ## Required for a working box office
 

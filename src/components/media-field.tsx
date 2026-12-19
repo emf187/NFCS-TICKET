@@ -161,6 +161,8 @@ export function MediaField({
               key={value}
               src={value}
               alt=""
+              loading="lazy"
+              decoding="async"
               className="max-h-48 w-full object-cover"
               onError={(event) => {
                 event.currentTarget.style.display = "none";

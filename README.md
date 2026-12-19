@@ -2,7 +2,7 @@
 
 Cinematic ticketing platform for **ART FIESTA AT 10**, the tenth edition of NFCS Art Group’s art, sound and performance night. One night, a limited house, and the main play **OFUGAGA**.
 
-The site is built as a real box office: admin-created categories and prices, full payment or installments, Paystack verification, seat-numbered QR passes, PDF tickets, attendee accounts, a door scanner, and an operational admin dashboard. No attendee, payment, archive image or ticket category is fabricated in code.
+The site is built as a real box office: admin-created categories and prices, full payment or installments, Paystack verification, seat-numbered QR passes, PDF tickets, attendee accounts, a door scanner, and an operational admin dashboard. No attendee, payment or ticket category is fabricated in code; the archive gallery uses real photographs and clips selected from past-edition archives.
 
 ## Stack
 
@@ -117,6 +117,6 @@ docs                    environment, Paystack, email, deployment, admin, QA
 ## Notes
 
 - Ticket categories and prices are intentionally absent until an administrator creates them.
-- The archive is empty until real photographs are uploaded.
+- The archive ships with 100 real photographs and 7 archive films in `public/media/archive` (~73 MB); filters, lightbox and film playback work with no secrets.
 - Legal copy is a template, not legal advice.
 - Live Supabase/Paystack/Resend flows require your own credentials and a staging run before production.

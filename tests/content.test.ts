@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { defaultContent, mergeContent } from "@/lib/content";
 import { contentSchema, eventSettingsSchema } from "@/lib/validation";
@@ -19,8 +21,33 @@ describe("mergeContent", () => {
     expect(merged.contact.location).toBe(defaultContent.contact.location);
   });
 
-  it("starts the archive empty instead of inventing history", () => {
-    expect(defaultContent.archive.items).toEqual([]);
+  it("ships the selected archive photographs and films", () => {
+    const items = defaultContent.archive.items;
+    expect(items).toHaveLength(107);
+    expect(items.filter((item) => item.videoUrl)).toHaveLength(7);
+    expect(new Set(items.map((item) => item.id)).size).toBe(items.length);
+    expect(items.every((item) => item.imageUrl && item.title && item.year && item.caption)).toBe(true);
+    expect(new Set(items.map((item) => item.collection))).toEqual(
+      new Set(["ART FIESTA 2025", "ART FIESTA 24", "Moonlight 2025", "Films"]),
+    );
+  });
+
+  it("keeps the archive editable, including emptying it", () => {
+    expect(mergeContent({ archive: { items: [] } }).archive.items).toEqual([]);
+    const partial = mergeContent({ archive: { title: "A DIFFERENT\nFRAME." } });
+    expect(partial.archive.title).toBe("A DIFFERENT\nFRAME.");
+    expect(partial.archive.items).toEqual(defaultContent.archive.items);
+  });
+
+  it("points every archive image and film at a bundled file", () => {
+    for (const item of defaultContent.archive.items) {
+      const image = path.join(process.cwd(), "public", item.imageUrl.replace(/^\//, ""));
+      expect(existsSync(image), `missing ${item.imageUrl}`).toBe(true);
+      if (item.videoUrl) {
+        const video = path.join(process.cwd(), "public", item.videoUrl.replace(/^\//, ""));
+        expect(existsSync(video), `missing ${item.videoUrl}`).toBe(true);
+      }
+    }
   });
 
   it("ships the past-edition hero slideshow and lets the admin empty it", () => {

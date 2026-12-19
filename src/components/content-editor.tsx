@@ -343,7 +343,7 @@ export function ContentEditor({ initialContent }: { initialContent: SiteContent 
     if (badArchive !== -1) {
       setTab("archive");
       setError(
-        `Archive item ${badArchive + 1} needs an image, a year and a title. Fill it in or remove it.`,
+        `Archive item ${badArchive + 1} needs a poster image, a year and a title. Fill it in or remove it.`,
       );
       return;
     }
@@ -996,7 +996,7 @@ export function ContentEditor({ initialContent }: { initialContent: SiteContent 
           <>
             <Card
               title="A decade in frame"
-              hint="This is the ten-year retrospective collage. Upload a photograph for each year or milestone and give it a year, a title and an optional caption. Nothing is pre-filled — the archive stays empty until you add real images."
+              hint="This is the ten-year retrospective gallery. It ships with 100 photographs and seven archive films. Each item carries a collection, a year, a title and an optional caption. Upload a poster and an MP4/WebM clip to add or replace a film; use the arrows to reorder."
             >
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
@@ -1040,15 +1040,15 @@ export function ContentEditor({ initialContent }: { initialContent: SiteContent 
               <div className="border border-dashed border-white/15 p-8 text-center">
                 <p className="display text-2xl text-bone">THE ARCHIVE IS EMPTY.</p>
                 <p className="mx-auto mt-3 max-w-md text-[12px] leading-relaxed text-ash">
-                  Add the first real photograph. Each item can carry the year, a title and a
-                  caption. Do not invent editions or images.
+                  Add the first real photograph or film. Each item can carry a collection, the
+                  year, a title and a caption. Do not invent editions or images.
                 </p>
                 <button
                   type="button"
                   onClick={addArchiveItem}
                   className="btn-primary mt-5 !px-4 !py-3"
                 >
-                  <Plus className="h-3.5 w-3.5" aria-hidden /> Add first image
+                  <Plus className="h-3.5 w-3.5" aria-hidden /> Add first item
                 </button>
               </div>
             ) : null}
@@ -1097,7 +1097,7 @@ export function ContentEditor({ initialContent }: { initialContent: SiteContent 
                   <div className="mt-3">
                     <MediaField
                       id={`archive-image-${item.id}`}
-                      label="Photograph"
+                      label="Photograph / video poster"
                       kind="image"
                       value={item.imageUrl}
                       onChange={(value) => updateArchive(item.id, { imageUrl: value })}
@@ -1106,6 +1106,14 @@ export function ContentEditor({ initialContent }: { initialContent: SiteContent 
 
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     <Field
+                      id={`archive-collection-${item.id}`}
+                      label="Collection"
+                      value={item.collection ?? ""}
+                      maxLength={60}
+                      onChange={(value) => updateArchive(item.id, { collection: value })}
+                      placeholder="ART FIESTA 2025"
+                    />
+                    <Field
                       id={`archive-year-${item.id}`}
                       label="Year"
                       value={item.year}
@@ -1113,6 +1121,8 @@ export function ContentEditor({ initialContent }: { initialContent: SiteContent 
                       onChange={(value) => updateArchive(item.id, { year: value })}
                       placeholder="2026"
                     />
+                  </div>
+                  <div className="mt-3">
                     <Field
                       id={`archive-title-${item.id}`}
                       label="Title"
@@ -1120,6 +1130,16 @@ export function ContentEditor({ initialContent }: { initialContent: SiteContent 
                       maxLength={120}
                       onChange={(value) => updateArchive(item.id, { title: value })}
                       placeholder="Edition name or milestone"
+                    />
+                  </div>
+                  <div className="mt-3">
+                    <MediaField
+                      id={`archive-video-${item.id}`}
+                      label="Video clip (optional)"
+                      kind="video"
+                      value={item.videoUrl ?? ""}
+                      onChange={(value) => updateArchive(item.id, { videoUrl: value })}
+                      hint="Leave empty for a still photograph. A film needs both a poster image above and a clip here."
                     />
                   </div>
                   <div className="mt-3">
@@ -1137,13 +1157,13 @@ export function ContentEditor({ initialContent }: { initialContent: SiteContent 
               ))}
             </div>
 
-            {content.archive.items.length > 0 && content.archive.items.length < 24 ? (
+            {content.archive.items.length > 0 && content.archive.items.length < 200 ? (
               <button
                 type="button"
                 onClick={addArchiveItem}
                 className="inline-flex items-center gap-2 border border-dashed border-white/20 px-4 py-3 font-mono text-[9px] uppercase tracking-[0.16em] text-bone/70 transition-colors hover:border-blood hover:text-bone"
               >
-                <Plus className="h-3.5 w-3.5" aria-hidden /> Add another image
+                <Plus className="h-3.5 w-3.5" aria-hidden /> Add another item
               </button>
             ) : null}
           </>

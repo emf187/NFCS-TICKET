@@ -13,7 +13,7 @@ Record the result of each line. The release is not ready until every section pas
 Expected:
 
 - The homepage renders the editorial content, hero poster/loop and built-in trailer teaser.
-- The archive shows its empty/coming-soon state, with no invented photographs.
+- The archive renders the bundled gallery of 100 photographs and 7 films with collection filters, natural aspect ratios and a “Show more” batch.
 - No ticket categories appear; admissions show “open soon”.
 - No “seats left” counter appears, because no box office is open.
 - Header, footer and legal pages render without runtime errors.
@@ -222,16 +222,17 @@ Expected: UTF-8 file opens in Excel, one row per attendee, no other role can acc
 
 1. Upload a new hero video in **Site content → Hero**.
 2. Upload a trailer and poster.
-3. Add two archive images with year/title/caption and reorder them.
-4. Remove one archive item.
-5. Save and open the homepage.
+3. Add two archive images with collection/year/title/caption and reorder them. Add a film item with both a poster and an MP4 clip.
+4. Open the public archive: filter by collection, open a photograph in the lightbox, step through items with the arrow buttons and keyboard, then open a film and confirm it plays and closes cleanly.
+5. Remove one archive item, save, and open the homepage.
 
 Expected:
 
 - Uploads succeed through signed URLs; no service key in the browser.
 - Hero and trailer play or show the poster fallback.
-- Archive order matches the editor.
-- The archive stays empty when no items exist.
+- Archive order matches the editor; filters and counts match the items.
+- Lightbox photos keep their aspect ratio and films play inline with controls.
+- Removing every item shows the empty archive state again.
 - Oversized or disallowed file types are refused with a readable error.
 
 ## L. Security and RLS

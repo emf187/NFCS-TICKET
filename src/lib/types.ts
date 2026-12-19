@@ -50,6 +50,14 @@ export interface ArchiveItem {
   year: string;
   title: string;
   caption: string;
+  /** Gallery group shown in the filter bar. Falls back to the year when blank. */
+  collection?: string;
+  /** Intrinsic media dimensions so the masonry keeps natural aspect ratios. */
+  width?: number;
+  height?: number;
+  /** When set, the item is a film clip and imageUrl is its poster. */
+  videoUrl?: string;
+  videoDuration?: string;
 }
 
 export interface FeatureDetail {

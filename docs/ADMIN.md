@@ -62,14 +62,16 @@ Use **Public status** to move the event between draft, published and archived. P
 
 ### Ten-year archive
 
-- **Archive → Archive items**: add one item per photograph or milestone.
-- Each item needs an **image**, a **year** and a **title**; the caption is optional.
-- Reorder with the arrow controls.
-- The archive starts empty on purpose. No stock history or fabricated photographs are inserted.
+- **Archive → Archive items**: the gallery ships with **100 photographs and 7 archive films** selected from ART FIESTA 2025, ART FIESTA 24 and Moonlight 2025, bundled under `public/media/archive` (~73 MB total).
+- Each item needs a **poster image**, a **year** and a **title**; the caption is optional.
+- **Collection** groups items into the public filter bar (for example `ART FIESTA 2025` or `Films`). It falls back to the year when blank.
+- Add a **video clip** (MP4/WebM/MOV) to turn an item into a film; its poster is the image above. Leave it empty for a photograph.
+- Photos are compressed to 1600 px on the long edge and keep their natural aspect ratios. Up to 200 items are allowed.
+- Reorder with the arrow controls. The archive starts empty only if every item is removed; no stock history or fabricated photographs are inserted.
 
 ### Media uploads
 
-Uploads use short-lived signed URLs and go directly to the Supabase **media** bucket. Limits: 250 MB per file; JPEG, PNG, WebP, AVIF, MP4, WebM and QuickTime. If upload fails, paste a public URL instead. Only admins can mint upload signatures.
+Uploads use short-lived signed URLs and go directly to the Supabase **media** bucket. Limits: 200 MB per video, 12 MB per image; JPEG, PNG, WebP, AVIF, MP4, WebM and QuickTime. If upload fails, paste a public URL instead. Only admins can mint upload signatures.
 
 ## Orders
 

@@ -25,6 +25,7 @@
 
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 76px;
     background: var(--color-ink);
     color-scheme: dark;
   }

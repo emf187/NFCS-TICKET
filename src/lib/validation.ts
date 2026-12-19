@@ -85,6 +85,11 @@ export const archiveItemSchema = z.object({
   year: z.string().trim().min(1).max(20),
   title: z.string().trim().min(1).max(120),
   caption: z.string().trim().max(400).optional().default(""),
+  collection: z.string().trim().max(60).optional(),
+  width: z.number().int().positive().max(12000).optional(),
+  height: z.number().int().positive().max(12000).optional(),
+  videoUrl: z.string().max(1000).optional(),
+  videoDuration: z.string().trim().max(10).optional(),
 });
 
 export const contentSchema = z.object({
@@ -152,7 +157,7 @@ export const contentSchema = z.object({
     title: z.string().max(200),
     accent: z.string().max(80),
     intro: z.string().max(500),
-    items: z.array(archiveItemSchema).max(24),
+    items: z.array(archiveItemSchema).max(200),
   }),
   trailer: z.object({
     eyebrow: z.string().max(120),

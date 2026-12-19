@@ -1,3 +1,4 @@
+import { defaultArchiveItems } from "@/lib/archive";
 import type { SiteContent } from "@/lib/types";
 
 /**
@@ -118,8 +119,8 @@ export const defaultContent: SiteContent = {
     title: "A DECADE\nIN FRAME.",
     accent: "FRAME.",
     intro:
-      "Ten editions leave a mark. A living archive of the rooms, faces and work that brought us here. The full archive is being assembled.",
-    items: [],
+      "Ten editions leave a mark. A living archive of the rooms, faces and work that brought us here — stage scenes, the crowd, and moments between.",
+    items: defaultArchiveItems,
   },
   trailer: {
     eyebrow: "05 / First Look",
@@ -246,7 +247,7 @@ export function mergeContent(raw: unknown): SiteContent {
   const archiveItems = Array.isArray(archive.items)
     ? (archive.items as SiteContent["archive"]["items"])
         .filter((item) => item && typeof item.imageUrl === "string")
-        .slice(0, 24)
+        .slice(0, 200)
     : defaultContent.archive.items;
   const socials = Array.isArray(contact.socials)
     ? (contact.socials as SiteContent["contact"]["socials"]).filter(

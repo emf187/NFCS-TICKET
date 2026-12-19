@@ -153,7 +153,7 @@ After deployment:
 
 1. **Settings** — set date, start time, venue, address, city, capacity, installments.
 2. **Categories** — create the real ticket categories, prices and capacities.
-3. **Content** — upload the hero video, trailer, poster, and archive images.
+3. **Content** — upload the hero video, trailer, poster, and archive images or films.
 4. **Orders** — verify the first test order end to end.
 
 Uploads go directly to the Supabase `media` bucket using short-lived signed URLs. The browser never receives the service role key.
