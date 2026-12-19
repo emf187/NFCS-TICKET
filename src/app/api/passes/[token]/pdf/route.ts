@@ -31,7 +31,7 @@ export async function GET(
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="AF10-${view.pass.ticket_code}.pdf"`,
+      "Content-Disposition": `attachment; filename="${view.pass.ticket_code}.pdf"`,
       "Cache-Control": "private, no-store",
       "X-Robots-Tag": "noindex, nofollow",
     },

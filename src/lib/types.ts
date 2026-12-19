@@ -243,7 +243,12 @@ export interface TicketTypeRecord {
   event_id: string;
   name: string;
   slug: string;
+  /** Full-payment price per seat, in kobo. */
   price_kobo: number;
+  /** Total price per seat when paying by installments, in kobo. Null = installments unavailable. */
+  installment_total_kobo: number | null;
+  /** Number of installment payments per seat. Null = installments unavailable. */
+  installment_count: number | null;
   capacity: number;
   description: string | null;
   benefits: string[];

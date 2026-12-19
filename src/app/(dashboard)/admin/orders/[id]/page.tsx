@@ -275,7 +275,7 @@ export default async function AdminOrderDetailPage({
                     </span>
                     <div className="col-span-5 sm:col-span-5">
                       <p className="text-[12px] text-bone/80">
-                        {item.sequence === 1 ? "Deposit" : "Installment"}
+                        {item.sequence === 1 ? "First installment" : `Installment ${item.sequence}`}
                       </p>
                       <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.14em] text-ash">
                         Due {formatDueDate(item.due_date)}

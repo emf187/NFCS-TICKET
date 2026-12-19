@@ -29,7 +29,15 @@ interface Metrics {
   orders_closed: number;
   orders_refunded: number;
   tickets_issued: number;
+  tickets_sold: number;
   tickets_checked_in: number;
+  regular_tickets_sold: number;
+  premium_tickets_sold: number;
+  full_payments: number;
+  partial_payments: number;
+  registered_attendees: number;
+  failed_payments: number;
+  pending_payments: number;
   seats_sold: number;
   seats_available: number;
   seats_reserved: number;
@@ -50,7 +58,15 @@ const EMPTY: Metrics = {
   orders_closed: 0,
   orders_refunded: 0,
   tickets_issued: 0,
+  tickets_sold: 0,
   tickets_checked_in: 0,
+  regular_tickets_sold: 0,
+  premium_tickets_sold: 0,
+  full_payments: 0,
+  partial_payments: 0,
+  registered_attendees: 0,
+  failed_payments: 0,
+  pending_payments: 0,
   seats_sold: 0,
   seats_available: 0,
   seats_reserved: 0,
@@ -85,7 +101,7 @@ export default async function AdminOverviewPage() {
       .returns<OrderRecord[]>(),
   ]);
 
-  const metrics: Metrics = (metricsResult.data as Metrics | null) ?? EMPTY;
+  const metrics: Metrics = { ...EMPTY, ...((metricsResult.data as Partial<Metrics> | null) ?? {}) };
   const recent = ordersResult.data ?? [];
   const typeIds = [...new Set(recent.map((order) => order.ticket_type_id))];
   const userIds = [...new Set(recent.map((order) => order.user_id))];
@@ -241,6 +257,24 @@ export default async function AdminOverviewPage() {
         ))}
       </div>
 
+      <div className="mt-6 grid gap-px border border-white/10 bg-white/10 grid-cols-2 lg:grid-cols-4">
+        {[
+          { label: "Registered attendees", value: String(metrics.registered_attendees) },
+          { label: "Tickets sold", value: String(metrics.tickets_sold) },
+          { label: "Regular sold", value: String(metrics.regular_tickets_sold) },
+          { label: "Premium sold", value: String(metrics.premium_tickets_sold) },
+          { label: "Full payments", value: String(metrics.full_payments) },
+          { label: "Partial payments", value: String(metrics.partial_payments) },
+          { label: "Failed payments", value: String(metrics.failed_payments) },
+          { label: "Checked in", value: String(metrics.tickets_checked_in) },
+        ].map((item) => (
+          <div key={item.label} className="bg-ink px-4 py-3.5">
+            <p className="font-mono text-[8px] uppercase tracking-[0.18em] text-ash">{item.label}</p>
+            <p className="mt-2 font-display text-xl leading-none text-bone">{item.value}</p>
+          </div>
+        ))}
+      </div>
+
       {!seatsConfigured || noCategories ? (
         <div className="mt-6 border border-white/12 bg-coal/30 p-6">
           <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-blood">
@@ -249,11 +283,11 @@ export default async function AdminOverviewPage() {
           <ol className="mt-4 space-y-3 text-sm text-bone/65">
             <li className="flex gap-3">
               <span className="font-mono text-[10px] text-blood">01</span>
-              Create at least one ticket category with a price and capacity in{" "}
+              Review the seeded Regular and Premium prices, installment totals and schedules in{" "}
               <Link href="/admin/tickets" className="text-bone underline decoration-blood underline-offset-4">
                 Categories
-              </Link>
-              . Nothing is seeded — no invented prices.
+              </Link>{" "}
+              and adjust them if needed.
             </li>
             <li className="flex gap-3">
               <span className="font-mono text-[10px] text-blood">02</span>

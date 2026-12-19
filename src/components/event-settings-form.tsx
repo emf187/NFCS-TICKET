@@ -15,7 +15,6 @@ import {
   setEventStatusAction,
   updateEventSettingsAction,
 } from "@/app/actions/admin";
-import { formatMoney } from "@/lib/money";
 import type { EventStatus } from "@/lib/types";
 
 export interface EventSettingsValues {
@@ -128,13 +127,6 @@ export function EventSettingsForm({
       setStatusBusy(null);
     }
   }
-
-  const remainingPayments = Math.max(1, values.installmentCount - 1);
-  const exampleTotalKobo = 10_000_000;
-  const exampleDepositKobo = Math.round((exampleTotalKobo * values.initialPercent) / 100);
-  const examplePerPaymentKobo = Math.round(
-    (exampleTotalKobo - exampleDepositKobo) / remainingPayments,
-  );
 
   return (
     <form onSubmit={save} className="grid gap-8 xl:grid-cols-12 xl:gap-10" noValidate>
@@ -299,42 +291,20 @@ export function EventSettingsForm({
             </label>
           </div>
 
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="event-deposit" className="field-label">
-                Deposit (% of order)
-              </label>
-              <input
-                id="event-deposit"
-                type="number"
-                min={1}
-                max={99}
-                value={values.initialPercent}
-                onChange={(event) => update("initialPercent", Number(event.target.value))}
-                className="field font-mono"
-              />
-              <p className="mt-1.5 text-[10px] leading-relaxed text-ash">
-                {values.initialPercent}% due today. A deposit does not admit anyone.
-              </p>
-            </div>
-            <div>
-              <label htmlFor="event-payments" className="field-label">
-                Total number of payments
-              </label>
-              <input
-                id="event-payments"
-                type="number"
-                min={2}
-                max={12}
-                value={values.installmentCount}
-                onChange={(event) => update("installmentCount", Number(event.target.value))}
-                className="field font-mono"
-              />
-              <p className="mt-1.5 text-[10px] leading-relaxed text-ash">
-                One deposit plus {remainingPayments} further payment
-                {remainingPayments === 1 ? "" : "s"}.
-              </p>
-            </div>
+          <div className="mt-5 border border-white/10 bg-ink/60 p-4">
+            <p className="font-mono text-[8px] uppercase tracking-[0.18em] text-ash">
+              Per-category installment plans
+            </p>
+            <p className="mt-2 text-[11px] leading-relaxed text-bone/60">
+              Each ticket category sets its own installment total and number of payments in{" "}
+              <strong className="font-normal text-bone/80">Admin → Categories</strong> (for example
+              Regular: 2 payments; Premium: 3 payments). Amounts are split in integer kobo, with the
+              final payment absorbing any rounding difference. A partial payment never admits
+              anyone.
+            </p>
+          </div>
+
+          <div className="mt-5 grid gap-4 sm:grid-cols-3">
             <div>
               <label htmlFor="event-interval" className="field-label">
                 Days between payments
@@ -380,12 +350,14 @@ export function EventSettingsForm({
           </div>
 
           <div className="mt-4 border border-white/10 bg-ink/60 p-3.5">
-            <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-ash">Example · ₦100,000 order</p>
+            <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-ash">
+              How dates are set
+            </p>
             <p className="mt-1.5 text-[11px] leading-relaxed text-bone/65">
-              {formatMoney(exampleDepositKobo)} deposit today, then {remainingPayments} payment
-              {remainingPayments === 1 ? "" : "s"} of about {formatMoney(examplePerPaymentKobo)}{" "}
-              every {values.intervalDays} days, last one at least {values.finalDueDaysBefore} days
-              before the event.
+              The first installment is due today. Later installments fall every{" "}
+              {values.intervalDays} days, compressed if needed so the last one is due at least{" "}
+              {values.finalDueDaysBefore} days before the event. Unpaid plans have a{" "}
+              {values.graceDays}-day grace period before cancellation and refund review.
             </p>
           </div>
         </section>

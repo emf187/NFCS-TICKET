@@ -66,15 +66,46 @@ export const checkInSchema = z.object({
   force: z.boolean().optional().default(false),
 });
 
-export const ticketTypeSchema = z.object({
-  name: z.string().trim().min(2).max(80),
-  priceKobo: z.number().int().min(0).max(100_000_000),
-  capacity: z.number().int().min(1).max(500),
-  description: z.string().trim().max(600).optional().default(""),
-  benefits: z.array(z.string().trim().min(1).max(120)).max(8).optional().default([]),
-  isActive: z.boolean().optional().default(true),
-  sortOrder: z.number().int().min(0).max(1000).optional().default(0),
-});
+export const ticketTypeSchema = z
+  .object({
+    name: z.string().trim().min(2).max(80),
+    priceKobo: z.number().int().min(0).max(100_000_000),
+    installmentTotalKobo: z.number().int().min(0).max(500_000_000).nullable().optional(),
+    installmentCount: z.number().int().min(2).max(12).nullable().optional(),
+    capacity: z.number().int().min(1).max(500),
+    description: z.string().trim().max(600).optional().default(""),
+    benefits: z.array(z.string().trim().min(1).max(120)).max(8).optional().default([]),
+    isActive: z.boolean().optional().default(true),
+    sortOrder: z.number().int().min(0).max(1000).optional().default(0),
+  })
+  .superRefine((value, ctx) => {
+    const hasTotal = value.installmentTotalKobo != null && value.installmentTotalKobo > 0;
+    const hasCount = value.installmentCount != null;
+    if (hasTotal !== hasCount) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["installmentTotalKobo"],
+        message: "Set both the installment total and the number of payments, or leave both blank.",
+      });
+      return;
+    }
+    if (hasTotal && hasCount) {
+      if ((value.installmentCount ?? 0) < 2 || (value.installmentCount ?? 0) > 12) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["installmentCount"],
+          message: "Installment plans need 2 to 12 payments.",
+        });
+      }
+      if ((value.installmentTotalKobo ?? 0) < value.priceKobo) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["installmentTotalKobo"],
+          message: "The installment total cannot be less than the full-payment price.",
+        });
+      }
+    }
+  });
 
 export const eventSettingsSchema = z.object({
   name: z.string().trim().min(2).max(120),

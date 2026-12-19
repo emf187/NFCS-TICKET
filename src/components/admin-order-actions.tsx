@@ -14,12 +14,13 @@ import {
   cancelOrderAdminAction,
   recordManualPaymentAction,
   recordRefundAction,
+  refundViaPaystackAction,
   resendTicketsAction,
 } from "@/app/actions/admin";
 import { formatMoney, koboToNairaInput, nairaToKobo } from "@/lib/money";
 import type { OrderStatus } from "@/lib/types";
 
-type Pending = "payment" | "refund" | "cancel" | "resend" | null;
+type Pending = "payment" | "refund" | "paystackRefund" | "cancel" | "resend" | null;
 
 export function AdminOrderActions({
   orderId,
@@ -116,6 +117,27 @@ export function AdminOrderActions({
         orderId,
         amountKobo,
         refundReference: refundReference.trim(),
+        note: refundNote.trim(),
+      }),
+    );
+  }
+
+  function submitPaystackRefund() {
+    setError("");
+    setNotice("");
+    const amountKobo = nairaToKobo(refundAmount);
+    if (amountKobo <= 0) {
+      setError("Enter the amount to refund.");
+      return;
+    }
+    if (amountKobo > refundable) {
+      setError(`At most ${formatMoney(refundable)} can be refunded on this order.`);
+      return;
+    }
+    void run("paystackRefund", () =>
+      refundViaPaystackAction({
+        orderId,
+        amountKobo,
         note: refundNote.trim(),
       }),
     );
@@ -252,12 +274,15 @@ export function AdminOrderActions({
           <div className="flex items-center gap-2">
             <RotateCcw className="h-4 w-4 text-blood" aria-hidden />
             <h3 className="font-mono text-[9px] uppercase tracking-[0.2em] text-bone/75">
-              Record a refund
+              Refund a payment
             </h3>
           </div>
           <p className="mt-2 text-[11px] leading-relaxed text-ash">
-            Process the refund in Paystack first, then record it here. A full refund voids every
-            un-scanned pass and releases the seats. Up to {formatMoney(refundable)} is refundable.
+            Use <strong className="text-bone/75">Refund via Paystack</strong> to initiate the refund
+            through the Paystack API for one successful transaction (uses the amount and note
+            below), or process it in Paystack first and record it with the refund reference. A full
+            refund voids every un-scanned pass and releases the seats. Up to{" "}
+            {formatMoney(refundable)} is refundable.
           </p>
           <form onSubmit={submitRefund} className="mt-4 space-y-3" noValidate>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -303,19 +328,35 @@ export function AdminOrderActions({
                 className="field text-[13px]"
               />
             </div>
-            <button
-              type="submit"
-              disabled={pending !== null}
-              className="btn-primary w-full !py-3 disabled:opacity-60"
-            >
-              {pending === "refund" ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Recording refund
-                </>
-              ) : (
-                <>Record refund</>
-              )}
-            </button>
+            <div className="flex flex-col gap-2.5 sm:flex-row">
+              <button
+                type="button"
+                onClick={submitPaystackRefund}
+                disabled={pending !== null}
+                className="btn-primary flex-1 !py-3 disabled:opacity-60"
+              >
+                {pending === "paystackRefund" ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Refunding via Paystack
+                  </>
+                ) : (
+                  <>Refund via Paystack</>
+                )}
+              </button>
+              <button
+                type="submit"
+                disabled={pending !== null}
+                className="btn-ghost flex-1 !py-3 disabled:opacity-60"
+              >
+                {pending === "refund" ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Recording refund
+                  </>
+                ) : (
+                  <>Record refund</>
+                )}
+              </button>
+            </div>
           </form>
         </section>
       ) : null}

@@ -137,22 +137,10 @@ export const defaultContent: SiteContent = {
     accent: "PLACE.",
     note: "Only 500 seats. Every ticket is personal, QR-verified and checked once at the door.",
     soldOut: "The house is full. Join the waitlist at the contact address below.",
-    paymentWindows: [
-      {
-        id: "premium-seats",
-        label: "Premium seats",
-        description:
-          "Pay for Premium seats in the secure Paystack payment window, then claim your QR pass.",
-        url: "https://paystack.shop/pay/97xzeqbuxq",
-      },
-      {
-        id: "regular-seats",
-        label: "Regular seats",
-        description:
-          "Pay for Regular seats in the secure Paystack payment window, then claim your QR pass.",
-        url: "https://paystack.shop/pay/uakw7m25ue",
-      },
-    ],
+    // All sales now run through the built-in Paystack Transaction API checkout.
+    // The claim/payment-window feature remains only as a legacy fallback if an
+    // administrator deliberately adds an external link in Site content.
+    paymentWindows: [],
   },
   contact: {
     email: "nag.fupre@gmail.com",

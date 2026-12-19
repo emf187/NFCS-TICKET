@@ -5,10 +5,11 @@ import { getAuthSession } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
 import { AppError, errorMessage } from "@/lib/errors";
 import { generateManualReference } from "@/lib/codes";
-import { sendPostPaymentEmails, resendOrderTickets } from "@/lib/notifications";
+import { sendOrderClosedEmail, sendPostPaymentEmails, resendOrderTickets } from "@/lib/notifications";
+import { refundTransaction } from "@/lib/paystack";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { SimpleActionResult } from "@/lib/action-types";
-import type { EventRecord, OrderRecord, TicketTypeRecord } from "@/lib/types";
+import type { EventRecord, OrderRecord, PaymentRecord, TicketTypeRecord } from "@/lib/types";
 import {
   contentSchema,
   eventSettingsSchema,
@@ -58,6 +59,8 @@ async function currentEvent(): Promise<EventRecord> {
 export async function createTicketTypeAction(input: {
   name: string;
   priceKobo: number;
+  installmentTotalKobo?: number | null;
+  installmentCount?: number | null;
   capacity: number;
   description: string;
   benefits: string[];
@@ -86,11 +89,19 @@ export async function createTicketTypeAction(input: {
     let slug = slugify(parsed.data.name);
     if (slugs.has(slug)) slug = `${slug}-${Math.random().toString(36).slice(2, 5)}`;
 
+    const installmentTotalKobo =
+      parsed.data.installmentTotalKobo != null && parsed.data.installmentTotalKobo > 0
+        ? parsed.data.installmentTotalKobo
+        : null;
+    const installmentCount = installmentTotalKobo ? (parsed.data.installmentCount ?? null) : null;
+
     const { error } = await admin.from("ticket_types").insert({
       event_id: event.id,
       name: parsed.data.name,
       slug,
       price_kobo: parsed.data.priceKobo,
+      installment_total_kobo: installmentTotalKobo,
+      installment_count: installmentCount,
       capacity: parsed.data.capacity,
       description: parsed.data.description || null,
       benefits: parsed.data.benefits,
@@ -103,7 +114,13 @@ export async function createTicketTypeAction(input: {
       actorId: session.profile.id,
       action: "ticket_type.created",
       entity: "ticket_type",
-      metadata: { name: parsed.data.name, price_kobo: parsed.data.priceKobo, capacity: parsed.data.capacity },
+      metadata: {
+        name: parsed.data.name,
+        price_kobo: parsed.data.priceKobo,
+        installment_total_kobo: installmentTotalKobo,
+        installment_count: installmentCount,
+        capacity: parsed.data.capacity,
+      },
     });
     refreshAdminPaths();
     return { ok: true, message: "Ticket category created." };
@@ -117,6 +134,8 @@ export async function updateTicketTypeAction(
   input: {
     name: string;
     priceKobo: number;
+    installmentTotalKobo?: number | null;
+    installmentCount?: number | null;
     capacity: number;
     description: string;
     benefits: string[];
@@ -155,11 +174,19 @@ export async function updateTicketTypeAction(
       return { ok: false, error: `Capacity cannot exceed the venue's ${event.capacity} seats.` };
     }
 
+    const installmentTotalKobo =
+      parsed.data.installmentTotalKobo != null && parsed.data.installmentTotalKobo > 0
+        ? parsed.data.installmentTotalKobo
+        : null;
+    const installmentCount = installmentTotalKobo ? (parsed.data.installmentCount ?? null) : null;
+
     const { error } = await admin
       .from("ticket_types")
       .update({
         name: parsed.data.name,
         price_kobo: parsed.data.priceKobo,
+        installment_total_kobo: installmentTotalKobo,
+        installment_count: installmentCount,
         capacity: parsed.data.capacity,
         description: parsed.data.description || null,
         benefits: parsed.data.benefits,
@@ -174,7 +201,13 @@ export async function updateTicketTypeAction(
       action: "ticket_type.updated",
       entity: "ticket_type",
       entityId: id,
-      metadata: { price_kobo: parsed.data.priceKobo, capacity: parsed.data.capacity, active: parsed.data.isActive },
+      metadata: {
+        price_kobo: parsed.data.priceKobo,
+        installment_total_kobo: installmentTotalKobo,
+        installment_count: installmentCount,
+        capacity: parsed.data.capacity,
+        active: parsed.data.isActive,
+      },
     });
     refreshAdminPaths();
     return { ok: true, message: "Category saved." };
@@ -445,6 +478,138 @@ export async function recordManualPaymentAction(input: {
   }
 }
 
+/** Initiate a refund through the official Paystack refund API, then record it. */
+export async function refundViaPaystackAction(input: {
+  orderId: string;
+  amountKobo: number;
+  note: string;
+}): Promise<SimpleActionResult> {
+  try {
+    const session = await adminSession();
+    if (!Number.isInteger(input.amountKobo) || input.amountKobo <= 0) {
+      return { ok: false, error: "Enter a valid refund amount." };
+    }
+    const admin = createAdminClient();
+    if (!admin) return { ok: false, error: "Ticketing is not configured." };
+
+    const { data: order } = await admin
+      .from("orders")
+      .select("*")
+      .eq("id", input.orderId)
+      .maybeSingle<OrderRecord>();
+    if (!order) return { ok: false, error: "Order not found." };
+    const refundable = order.amount_paid_kobo - order.amount_refunded_kobo;
+    if (input.amountKobo > refundable) {
+      return {
+        ok: false,
+        error: `At most ${(refundable / 100).toLocaleString("en-NG", { style: "currency", currency: "NGN" })} can be refunded.`,
+      };
+    }
+
+    const { data: payments } = await admin
+      .from("payments")
+      .select("*")
+      .eq("order_id", order.id)
+      .eq("status", "success")
+      .eq("provider", "paystack")
+      .order("created_at", { ascending: false })
+      .returns<PaymentRecord[]>();
+    const payment = (payments ?? []).find(
+      (row) =>
+        Boolean(row.provider_transaction_id || row.reference) &&
+        row.amount_kobo - row.refunded_amount_kobo >= input.amountKobo,
+    );
+    if (!payment) {
+      return {
+        ok: false,
+        error:
+          "No single successful Paystack payment covers that amount. Refund each installment separately, or use the manual record form after refunding in Paystack.",
+      };
+    }
+
+    const refund = await refundTransaction({
+      transaction: payment.provider_transaction_id || payment.reference,
+      amountKobo: input.amountKobo,
+      customerNote: input.note.trim() || undefined,
+    });
+    const refundReference = `paystack-refund-${refund.id}`;
+
+    const { error: recordError } = await admin.rpc("record_refund", {
+      p_order_id: order.id,
+      p_actor_id: session.profile.id,
+      p_amount_kobo: input.amountKobo,
+      p_refund_reference: refundReference,
+      p_note: input.note.trim() || null,
+    });
+    if (recordError) {
+      await writeAudit({
+        actorId: session.profile.id,
+        action: "order.refund_paystack_unrecorded",
+        entity: "order",
+        entityId: order.id,
+        metadata: {
+          amount_kobo: input.amountKobo,
+          paystack_refund_id: refund.id,
+          refund_reference: refundReference,
+        },
+      });
+      return {
+        ok: false,
+        error: `Paystack accepted the refund (${refundReference}) but it could not be recorded locally. Record it manually with that reference.`,
+      };
+    }
+
+    await admin
+      .from("payments")
+      .update({
+        refunded_amount_kobo: Math.min(
+          payment.amount_kobo,
+          payment.refunded_amount_kobo + input.amountKobo,
+        ),
+        refund_status: refund.status ?? "pending",
+        refund_reference: refundReference,
+      })
+      .eq("id", payment.id);
+
+    await writeAudit({
+      actorId: session.profile.id,
+      action: "order.refunded_via_paystack",
+      entity: "order",
+      entityId: order.id,
+      metadata: {
+        amount_kobo: input.amountKobo,
+        refund_reference: refundReference,
+        paystack_payment_reference: payment.reference,
+      },
+    });
+    try {
+      await sendOrderClosedEmail(order.id, "refund", {
+        amountKobo: input.amountKobo,
+        reference: refundReference,
+        note: input.note.trim() || null,
+      });
+    } catch {
+      // Email is best-effort; the refund is already recorded.
+    }
+    refreshAdminPaths();
+    revalidatePath(`/admin/orders/${order.id}`);
+    revalidatePath(`/account/orders/${order.id}`);
+    return {
+      ok: true,
+      message: `Paystack refund initiated (${refundReference}). ${
+        order.amount_refunded_kobo + input.amountKobo >= order.amount_paid_kobo
+          ? "The order is now fully refunded and its passes are void."
+          : "The partial refund has been recorded."
+      }`,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error: errorMessage(error, "Could not initiate the Paystack refund. Check the Paystack keys."),
+    };
+  }
+}
+
 export async function recordRefundAction(input: {
   orderId: string;
   amountKobo: number;
@@ -480,6 +645,15 @@ export async function recordRefundAction(input: {
       entityId: input.orderId,
       metadata: { amount_kobo: input.amountKobo, reference: input.refundReference.trim() },
     });
+    try {
+      await sendOrderClosedEmail(input.orderId, "refund", {
+        amountKobo: input.amountKobo,
+        reference: input.refundReference.trim(),
+        note: input.note.trim() || null,
+      });
+    } catch {
+      // Email is best-effort.
+    }
     refreshAdminPaths();
     revalidatePath(`/account/orders/${input.orderId}`);
     return { ok: true, message: "Refund recorded and access revoked." };
@@ -511,6 +685,11 @@ export async function cancelOrderAdminAction(
       entityId: orderId,
       metadata: { reason },
     });
+    try {
+      await sendOrderClosedEmail(orderId, "cancel", { note: reason.trim() || null });
+    } catch {
+      // Email is best-effort.
+    }
     refreshAdminPaths();
     return { ok: true, message: "Order cancelled and seats released." };
   } catch (error) {

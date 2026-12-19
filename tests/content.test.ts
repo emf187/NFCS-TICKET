@@ -2,7 +2,12 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { defaultContent, mergeContent } from "@/lib/content";
-import { contentSchema, eventSettingsSchema, shopClaimSchema } from "@/lib/validation";
+import {
+  contentSchema,
+  eventSettingsSchema,
+  shopClaimSchema,
+  ticketTypeSchema,
+} from "@/lib/validation";
 
 describe("mergeContent", () => {
   it("returns the editorial defaults when no stored content exists", () => {
@@ -72,31 +77,25 @@ describe("mergeContent", () => {
     expect(custom.contact.email).toBe("box@example.com");
   });
 
-  it("ships both Paystack payment windows and keeps them editable", () => {
-    const windows = defaultContent.tickets.paymentWindows;
-    expect(windows.map((item) => item.label)).toEqual(["Premium seats", "Regular seats"]);
-    expect(windows.map((item) => item.url)).toEqual([
-      "https://paystack.shop/pay/97xzeqbuxq",
-      "https://paystack.shop/pay/uakw7m25ue",
-    ]);
+  it("uses the built-in API checkout instead of fixed Paystack payment pages", () => {
+    expect(defaultContent.tickets.paymentWindows).toEqual([]);
 
-    // Existing stored content saved before payment windows existed falls back.
+    // Partial stored content keeps the empty default; admin can still edit the
+    // legacy optional list if needed.
     const oldStored = mergeContent({ tickets: { note: "Old note" } });
-    expect(oldStored.tickets.paymentWindows).toEqual(defaultContent.tickets.paymentWindows);
+    expect(oldStored.tickets.paymentWindows).toEqual([]);
     expect(oldStored.tickets.note).toBe("Old note");
 
-    // Admin can replace or remove the windows.
     const replaced = mergeContent({
       tickets: {
         paymentWindows: [
-          { id: "vip", label: "VIP", description: "Front row", url: "https://paystack.shop/pay/vip" },
+          { id: "vip", label: "VIP", description: "Front row", url: "https://example.com/pay" },
         ],
       },
     });
     expect(replaced.tickets.paymentWindows).toEqual([
-      { id: "vip", label: "VIP", description: "Front row", url: "https://paystack.shop/pay/vip" },
+      { id: "vip", label: "VIP", description: "Front row", url: "https://example.com/pay" },
     ]);
-    expect(mergeContent({ tickets: { paymentWindows: [] } }).tickets.paymentWindows).toEqual([]);
   });
 });
 
@@ -127,6 +126,25 @@ describe("contentSchema", () => {
       },
     };
     expect(contentSchema.safeParse(bad).success).toBe(false);
+  });
+
+  it("validates category installment pricing pairs and totals", () => {
+    const base = {
+      name: "Regular",
+      priceKobo: 500_000,
+      installmentTotalKobo: 600_000,
+      installmentCount: 2,
+      capacity: 500,
+      description: "",
+      benefits: [],
+      isActive: true,
+      sortOrder: 0,
+    };
+    expect(ticketTypeSchema.safeParse(base).success).toBe(true);
+    expect(ticketTypeSchema.safeParse({ ...base, installmentTotalKobo: null, installmentCount: null }).success).toBe(true);
+    expect(ticketTypeSchema.safeParse({ ...base, installmentCount: null }).success).toBe(false);
+    expect(ticketTypeSchema.safeParse({ ...base, installmentTotalKobo: 400_000 }).success).toBe(false);
+    expect(ticketTypeSchema.safeParse({ ...base, installmentCount: 1 }).success).toBe(false);
   });
 });
 

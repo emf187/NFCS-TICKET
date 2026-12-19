@@ -89,12 +89,6 @@ export async function getPublicEventData(): Promise<PublicEventData> {
     soldByType.set(key, (soldByType.get(key) ?? 0) + Number(order.quantity));
   }
 
-  const ticketTypes: TicketTypeAvailability[] = (types ?? []).map((type) => {
-    const sold = soldByType.get(type.id) ?? 0;
-    const remaining = Math.max(0, Math.min(type.capacity - sold, type.capacity));
-    return { ...type, sold, remaining };
-  });
-
   const committedSeats = (orders ?? []).reduce(
     (sum, order) => sum + Number(order.quantity),
     0,
@@ -103,6 +97,17 @@ export async function getPublicEventData(): Promise<PublicEventData> {
     totalSeats && totalSeats > 0
       ? Math.max(0, availableSeats ?? 0)
       : Math.max(0, event.capacity - committedSeats);
+
+  // The house has one shared pool of seats. Show the smaller of the
+  // category's own remaining allocation and the seats left in the venue.
+  const ticketTypes: TicketTypeAvailability[] = (types ?? []).map((type) => {
+    const sold = soldByType.get(type.id) ?? 0;
+    const remaining = Math.max(
+      0,
+      Math.min(type.capacity - sold, type.capacity, seatsRemaining),
+    );
+    return { ...type, sold, remaining };
+  });
 
   return {
     event,
@@ -137,13 +142,22 @@ export async function getTicketTypeForCheckout(ticketTypeId: string): Promise<{
     .maybeSingle<EventRecord>();
   if (!event) return null;
 
-  const { data: orders } = await admin
-    .from("orders")
-    .select("quantity")
-    .eq("ticket_type_id", ticketType.id)
-    .in("status", ["pending", "partially_paid", "paid"]);
+  const [{ data: orders }, { count: availableSeats }] = await Promise.all([
+    admin
+      .from("orders")
+      .select("quantity")
+      .eq("ticket_type_id", ticketType.id)
+      .in("status", ["pending", "partially_paid", "paid"]),
+    admin
+      .from("seats")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", event.id)
+      .eq("status", "available"),
+  ]);
   const committed = (orders ?? []).reduce((sum, row) => sum + Number(row.quantity), 0);
-  const remaining = Math.max(0, Math.min(ticketType.capacity, ticketType.capacity - committed));
+  const categoryRemaining = Math.max(0, Math.min(ticketType.capacity, ticketType.capacity - committed));
+  const houseRemaining = Math.max(0, availableSeats ?? 0);
+  const remaining = Math.min(categoryRemaining, houseRemaining);
 
   return { event, ticketType, remaining };
 }

@@ -4,6 +4,7 @@ import { AccentTitle } from "@/components/accent-title";
 import { Reveal } from "@/components/reveal";
 import { formatEventDate } from "@/lib/dates";
 import { venueLabel } from "@/lib/event-display";
+import { splitInstallmentAmounts } from "@/lib/installments";
 import { formatMoney } from "@/lib/money";
 import type { EventRecord, SiteContent, TicketTypeAvailability } from "@/lib/types";
 
@@ -46,8 +47,13 @@ export function TicketsSection({
   const paymentWindows = content.paymentWindows;
   const hasWindows = paymentWindows.length > 0;
   const hasAdmissions = exists || hasWindows;
-  const depositPercent = Math.round(Number(event.installment_initial_percent));
-  const installmentsOn = event.installments_enabled;
+  const anyInstallments =
+    event.installments_enabled &&
+    ticketTypes.some(
+      (type) =>
+        Boolean(type.installment_total_kobo && type.installment_total_kobo > 0) &&
+        Boolean(type.installment_count && type.installment_count >= 2),
+    );
 
   const details = [
     { label: "Date", value: formatEventDate(event.event_date) },
@@ -85,11 +91,11 @@ export function TicketsSection({
           </Reveal>
           <Reveal className="lg:col-span-5 lg:pb-2" delay={0.08}>
             <p className="max-w-md text-[15px] leading-[1.85] text-ink/65">{content.note}</p>
-            {installmentsOn && exists ? (
+            {anyInstallments ? (
               <p className="mt-4 inline-flex max-w-md border border-blood/25 bg-blood/[0.04] px-3.5 py-2.5 font-mono text-[9px] uppercase leading-relaxed tracking-[0.14em] text-ink/70">
                 <CreditCard className="mr-2.5 mt-px h-3.5 w-3.5 shrink-0 text-blood" aria-hidden />
-                Installments: {depositPercent}% deposit, balance across{" "}
-                {Math.max(1, event.installment_count - 1)} payments. Tickets issue when fully paid.
+                Pay in full or by installments. Each category shows its full price, installment
+                total and schedule. Passes issue only when fully paid.
               </p>
             ) : null}
           </Reveal>
@@ -287,6 +293,22 @@ export function TicketsSection({
                   {ticketTypes.map((type, index) => {
                     const remaining = type.remaining;
                     const sold = remaining === 0;
+                    const installmentTotal = type.installment_total_kobo;
+                    const installmentCount = type.installment_count;
+                    const hasInstallments =
+                      event.installments_enabled &&
+                      Boolean(installmentTotal && installmentTotal > 0) &&
+                      Boolean(installmentCount && installmentCount >= 2);
+                    let installmentAmounts: number[] = [];
+                    if (hasInstallments && installmentTotal && installmentCount) {
+                      try {
+                        installmentAmounts = splitInstallmentAmounts(installmentTotal, installmentCount);
+                      } catch {
+                        installmentAmounts = [];
+                      }
+                    }
+                    const installmentExtraKobo =
+                      hasInstallments && installmentTotal ? installmentTotal - type.price_kobo : 0;
                     return (
                       <Reveal key={type.id} delay={index * 0.07} y={30}>
                         <article
@@ -336,25 +358,35 @@ export function TicketsSection({
                             </div>
                           </div>
 
-                          <div className="ticket-stub flex items-end justify-between gap-4 border-t border-white/10 bg-white/[0.02] p-6 sm:p-7">
-                            <div>
+                          <div className="ticket-stub flex flex-wrap items-end justify-between gap-5 border-t border-white/10 bg-white/[0.02] p-6 sm:p-7">
+                            <div className="min-w-[190px] flex-1">
                               <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-ash">
-                                Per seat
+                                Full payment · per seat
                               </p>
                               <p className="mt-1.5 font-display text-[clamp(1.6rem,3vw,2.2rem)] leading-none text-bone">
                                 {formatMoney(type.price_kobo)}
                               </p>
-                              {installmentsOn && !sold ? (
+                              {hasInstallments && installmentTotal && installmentCount ? (
+                                <div className="mt-3 border-t border-white/10 pt-3">
+                                  <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-bone/65">
+                                    Installments · {formatMoney(installmentTotal)} total
+                                  </p>
+                                  {installmentAmounts.length ? (
+                                    <p className="mt-1.5 break-words font-mono text-[9px] leading-relaxed text-ash">
+                                      {installmentAmounts.map((amount) => formatMoney(amount)).join(" + ")}
+                                    </p>
+                                  ) : null}
+                                  {installmentExtraKobo > 0 ? (
+                                    <p className="mt-1.5 font-mono text-[8px] uppercase tracking-[0.12em] text-blood">
+                                      +{formatMoney(installmentExtraKobo)} more than paying in full
+                                    </p>
+                                  ) : null}
+                                </div>
+                              ) : (
                                 <p className="mt-2 font-mono text-[8px] uppercase tracking-[0.14em] text-ash">
-                                  or{" "}
-                                  {formatMoney(
-                                    Math.floor(
-                                      (type.price_kobo * event.installment_initial_percent) / 100,
-                                    ),
-                                  )}{" "}
-                                  deposit
+                                  One payment · installments not available
                                 </p>
-                              ) : null}
+                              )}
                             </div>
                             {sold ? (
                               <span className="border border-white/10 px-4 py-3 font-mono text-[9px] uppercase tracking-[0.18em] text-ash">

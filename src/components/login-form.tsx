@@ -18,6 +18,8 @@ export function LoginForm({
   const router = useRouter();
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState(initialError ?? "");
   const [busy, setBusy] = useState(false);
@@ -43,11 +45,15 @@ export function LoginForm({
       return;
     }
     setBusy(true);
+    const metadata: Record<string, string> = {};
+    if (fullName.trim().length >= 2) metadata.full_name = fullName.trim();
+    if (phone.trim().length >= 7) metadata.phone = phone.trim();
     const { error: authError } = await supabase.auth.signInWithOtp({
       email: email.trim().toLowerCase(),
       options: {
         shouldCreateUser: true,
         emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
+        ...(Object.keys(metadata).length ? { data: metadata } : {}),
       },
     });
     setBusy(false);
@@ -115,20 +121,54 @@ export function LoginForm({
               Sign in with your email. We send a link and a six-digit code — no password to
               remember.
             </p>
-            <div className="mt-6">
-              <label htmlFor="email" className="field-label">
-                Email address
-              </label>
-              <input
-                id="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="you@example.com"
-                className="field"
-              />
+            <div className="mt-6 space-y-4">
+              <div>
+                <label htmlFor="email" className="field-label">
+                  Email address
+                </label>
+                <input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="you@example.com"
+                  className="field"
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="login-name" className="field-label">
+                    Full name <span className="normal-case tracking-normal text-ash-dark">(new accounts)</span>
+                  </label>
+                  <input
+                    id="login-name"
+                    type="text"
+                    autoComplete="name"
+                    value={fullName}
+                    onChange={(event) => setFullName(event.target.value)}
+                    placeholder="Your full name"
+                    maxLength={120}
+                    className="field"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="login-phone" className="field-label">
+                    Phone <span className="normal-case tracking-normal text-ash-dark">(new accounts)</span>
+                  </label>
+                  <input
+                    id="login-phone"
+                    type="tel"
+                    autoComplete="tel"
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                    placeholder="+234…"
+                    maxLength={30}
+                    className="field"
+                  />
+                </div>
+              </div>
             </div>
 
             {error ? (

@@ -50,6 +50,72 @@ function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new InstallmentPlanError(message);
 }
 
+/**
+ * Split a kobo total into `count` payments using integer arithmetic only.
+ * Every payment is equal except the last, which absorbs the rounding
+ * remainder. E.g. 1,150,000 kobo / 3 -> 383333, 383333, 383334.
+ */
+export function splitInstallmentAmounts(totalKobo: number, count: number): number[] {
+  assert(Number.isInteger(totalKobo) && totalKobo > 0, "Order total must be a positive amount.");
+  assert(Number.isInteger(count) && count >= 2 && count <= 12, "An installment plan needs 2 to 12 payments.");
+  const base = Math.floor(totalKobo / count);
+  assert(base > 0, "The order total is too small to split across this many installments.");
+  const amounts = Array.from({ length: count }, () => base);
+  amounts[count - 1] = totalKobo - base * (count - 1);
+  return amounts;
+}
+
+export interface FixedInstallmentInput {
+  totalKobo: number;
+  count: number;
+  intervalDays: number;
+  eventDate: Date | string;
+  finalDueDaysBefore: number;
+  now?: Date;
+}
+
+/**
+ * Build a schedule for a category with a fixed installment total. The first
+ * payment is due today; later payments are `intervalDays` apart, compressed
+ * to the final cut-off if needed. Sum always equals `totalKobo` exactly.
+ */
+export function buildFixedInstallmentSchedule(input: FixedInstallmentInput): InstallmentDraft[] {
+  const {
+    totalKobo,
+    count,
+    intervalDays,
+    finalDueDaysBefore,
+    now = new Date(),
+  } = input;
+  const eventDate =
+    typeof input.eventDate === "string" ? new Date(input.eventDate) : input.eventDate;
+
+  assert(Number.isInteger(intervalDays) && intervalDays >= 1, "Installment interval must be at least one day.");
+  assert(Number.isInteger(finalDueDaysBefore) && finalDueDaysBefore >= 0, "Cut-off days must be zero or more.");
+  assert(!Number.isNaN(eventDate.getTime()), "Event date is invalid.");
+
+  const amounts = splitInstallmentAmounts(totalKobo, count);
+  const today = startOfUtcDay(now);
+  const finalDue = startOfUtcDay(addDays(eventDate, -finalDueDaysBefore));
+  assert(finalDue.getTime() >= today.getTime(), "The final installment cut-off has already passed.");
+
+  const spanDays = Math.max(0, Math.round((finalDue.getTime() - today.getTime()) / DAY_MS));
+  const schedule: InstallmentDraft[] = [];
+
+  for (let index = 0; index < count; index += 1) {
+    const offset = index === 0 ? 0 : Math.min(intervalDays * index, spanDays);
+    schedule.push({
+      sequence: index + 1,
+      amountDueKobo: amounts[index]!,
+      dueDate: toDateOnly(addDays(today, offset)),
+    });
+  }
+
+  const sum = schedule.reduce((acc, item) => acc + item.amountDueKobo, 0);
+  assert(sum === totalKobo, "Installment amounts do not add up to the order total.");
+  return schedule;
+}
+
 export function buildInstallmentSchedule(
   input: InstallmentPlanInput,
 ): InstallmentDraft[] {

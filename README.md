@@ -2,7 +2,7 @@
 
 Cinematic ticketing platform for **ART FIESTA AT 10**, the tenth edition of NFCS Art Group’s art, sound and performance night. One night, a limited house, and the main play **OFUGAGA**.
 
-The site is built as a real box office: admin-created categories and prices, full payment or installments, Paystack verification, seat-numbered QR passes, PDF tickets, attendee accounts, a door scanner, and an operational admin dashboard. It also links the organiser’s external **Paystack Shop payment windows** (Premium seats and Regular seats) and issues a QR pass when a customer claims a confirmed payment at `/claim`. No attendee, payment or ticket category is fabricated in code; the archive gallery uses real photographs and clips selected from past-edition archives.
+The site is built as a real box office: **Regular** (`₦5,000` full / `₦6,000` installments) and **Premium** (`₦10,000` full / `₦11,500` installments) tickets, **Paystack Transaction API** checkout (no fixed Payment Pages), full payment or fixed integer-kobo installment schedules, seat-numbered QR passes, PDF tickets, Resend emails with QR attachments, attendee accounts, a door scanner and an operational admin dashboard. The archive gallery uses real photographs and clips selected from past-edition archives.
 
 ## Stack
 
@@ -23,7 +23,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-With no environment values, the public site runs in editorial fallback mode: content and media render, the Paystack payment windows link out, and no fake seats, prices or history are shown. Issuing QR passes requires Supabase (and ideally `PAYSTACK_SECRET_KEY` for automatic payment verification).
+With no environment values, the public site runs in editorial fallback mode: content and media render, but no tickets are on sale and no fake seats, prices or history are shown. To test the real box office locally, add your Supabase and Paystack test keys to `.env.local`, apply the migrations, and run `npm run dev`.
 
 For a working box office:
 
@@ -48,12 +48,15 @@ Full instructions: `docs/DEPLOYMENT.md`.
 
 Blank venue/address render as “to be announced” rather than inventing a location. Saving settings revalidates the public homepage, and the page also revalidates every 30 seconds.
 
-## Contact and payment windows
+## Tickets, pricing and payments
 
-- **Default contact:** `nag.fupre@gmail.com` · Instagram `@nfcsartgroup_fupre` (editable in Admin → Site content → Contact).
-- **Payment windows:** **Premium seats** → `https://paystack.shop/pay/97xzeqbuxq`; **Regular seats** → `https://paystack.shop/pay/uakw7m25ue` (editable in Admin → Site content → Admissions).
-- **QR after payment:** the customer pays in the Paystack window, then submits the payment reference at `/claim`. The server verifies it with Paystack, issues one QR pass per confirmed payment (`/pass/<token>` plus PDF and email), or queues a pending claim in **Admin → Payment claims** when confirmation is delayed.
-- Installment plans are deferred for the payment windows; the existing on-site category checkout still supports them.
+- **Seeded categories (editable in Admin → Categories):**
+  - Regular — full payment `₦5,000` (`500000` kobo); installments `₦6,000` = `₦3,000 + ₦3,000` (`300000 + 300000` kobo).
+  - Premium — full payment `₦10,000` (`1000000` kobo); installments `₦11,500` = `₦3,833.33 + ₦3,833.33 + ₦3,833.34` (`383333 + 383333 + 383334` kobo).
+- **Payments:** every payment is initialized through `POST https://api.paystack.co/transaction/initialize` with a server-calculated amount in kobo, unique reference, callback URL and metadata. The browser never supplies a price. Fixed Paystack Payment Pages are not used.
+- **Verification:** the callback and signed webhook both verify with Paystack and apply payments through the idempotent `apply_payment` RPC. Seats are allocated atomically; tickets and QR passes are issued only when fully paid. Installment plans keep the seat reserved while current and never admit on a provisional receipt.
+- **QR & email:** fully paid attendees get `AF10-XXXX-XXXX` tickets with opaque QR tokens, seat numbers `AF10-001…`, a PDF and an emailed QR image attachment. Resend logs every email attempt.
+- **Contact:** `nag.fupre@gmail.com` · Instagram `@nfcsartgroup_fupre` (editable in Admin → Site content → Contact).
 
 ## Seat scarcity
 

@@ -19,7 +19,8 @@ Run the files in `supabase/migrations/` **in numeric order**:
 3. `0003_rls.sql` — row level security policies
 4. `0004_storage.sql` — public `media` bucket and admin-only write policies
 5. `0005_admin_metrics.sql` — admin dashboard aggregate RPC
-6. `0006_paystack_shop_passes.sql` — payment-window claims, QR passes, door check-in and the organiser’s contact/payment-link defaults
+6. `0006_paystack_shop_passes.sql` — legacy payment-window claims, QR passes, door check-in and the organiser’s contact defaults
+7. `0007_api_tickets_installments.sql` — Regular/Premium categories, fixed kobo installment terms, AF10 seat numbers, API-first checkout cleanup and expanded admin metrics
 
 ### Option A — SQL editor
 
@@ -44,9 +45,9 @@ select proname from pg_proc where proname in (
 );
 ```
 
-The seed deliberately contains **no ticket categories and no prices**. The admin creates them in `/admin/tickets`.
+Migration `0007` seeds the two real categories: **Regular** (`₦5,000` full; `₦6,000` across 2 installments of `₦3,000`) and **Premium** (`₦10,000` full; `₦11,500` across `383333 + 383333 + 383334` kobo). All prices, installment totals and payment counts remain editable in **Admin → Categories**. Sales run through the built-in Paystack Transaction API checkout; fixed Paystack Payment Pages are not used.
 
-The site content ships with the organiser’s contact details (`nag.fupre@gmail.com`, Instagram `@nfcsartgroup_fupre`) and two Paystack Shop payment windows (**Premium seats** and **Regular seats**). Both are editable under **Admin → Site content → Admissions / Contact**. Customers who pay in a payment window claim their QR pass at `/claim`; claims that Paystack cannot confirm automatically wait in **Admin → Payment claims**.
+The site content ships with the organiser’s contact details (`nag.fupre@gmail.com`, Instagram `@nfcsartgroup_fupre`) editable under **Admin → Site content → Contact**. The older `/claim` payment-window flow remains available only if an administrator deliberately adds a legacy external window link.
 
 The seed also pre-fills the confirmed venue: **FUPRE Auditorium**, Federal University of Petroleum Resources, Effurun, **Warri, Delta State**. Change it in **Admin → Settings → Time & place** if the plan moves. Clearing the venue or address is safe: the public site then says “to be announced” rather than inventing a place.
 

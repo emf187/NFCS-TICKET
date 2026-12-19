@@ -47,23 +47,26 @@ Both the webhook and the browser callback can race. This is safe: payment applic
 
 ## 4. Amounts
 
-- The server reads `ticket_types.price_kobo` and computes `quantity × price`.
-- `create_ticket_order` recomputes the total inside Postgres before creating the order.
-- The Paystack initialisation uses that server-side value.
-- Verification compares the verified Paystack amount with the stored payment amount in kobo.
-- A short or over-payment is rejected. Never “top up” by editing the browser payload.
+- All website sales use the Paystack Transaction API (`/transaction/initialize`). Fixed Paystack Payment Pages / payment links are not used.
+- Full payment: `ticket_types.price_kobo × quantity`.
+- Installments: `ticket_types.installment_total_kobo × quantity`, split across `ticket_types.installment_count` payments in integer kobo. The final installment absorbs the rounding remainder.
+- Seeded categories (editable in **Admin → Categories**): Regular — full `₦5,000` (500000 kobo), installments `₦6,000` (2 × 300000 kobo); Premium — full `₦10,000` (1000000 kobo), installments `₦11,500` (383333 + 383333 + 383334 kobo).
+- `create_ticket_order` recomputes the total and validates every installment amount inside Postgres before creating the order.
+- The Paystack initialisation uses that server-side value. The browser never sends an amount.
+- Verification compares the verified Paystack amount with the stored payment amount in kobo. A short or over-payment is rejected.
 
 ## 5. Installments
 
-- Full payment: one Paystack transaction for the full order total.
-- Installment plan: a deposit followed by scheduled payments.
+- Each installment is a separate Paystack transaction with its own unique reference, initialized with the order ID and installment ID in metadata.
+- The customer may choose card, bank transfer or USSD independently on each payment.
 - No ticket is issued until `amount_paid_kobo` equals `total_amount_kobo`.
-- Partial payers receive a provisional receipt and a plan, not an admission pass.
-- The next amount is always computed from the database schedule, never from the client.
+- Partial payers receive a provisional receipt showing the category, amount paid, total, remaining balance, next installment and due date — never an admission pass.
+- The next amount is always read from the database schedule (`beginPaymentForOrder`), never from the client.
+- Reminders run from `/api/cron/maintenance`; overdue installments and expired reservations are handled by `release_expired_reservations()`.
 
 ## 6. Refunds
 
-Admin refunds use the Paystack refund API where configured. The app records the refund reference and amount, and moves the order/ticket state accordingly. Always confirm the refund in the Paystack dashboard as well; provider settlement times are outside the app’s control.
+Admins can initiate a refund via the official Paystack Refund API from the order page (for one successful transaction at a time) or record a refund processed in the Paystack dashboard. The app records the refund amount/reference through `record_refund`, voids un-scanned passes, releases seats on a full refund, and logs the action to the audit trail. Paystack settlement times are outside the app’s control.
 
 ## 7. Go-live checks
 

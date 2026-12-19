@@ -32,13 +32,13 @@ Use **Public status** to move the event between draft, published and archived. P
 
 ## Categories
 
-**Admin → Categories** creates the real ticket categories. Nothing is hardcoded in the app.
+**Admin → Categories** creates and edits the ticket categories. Migration `0007` seeds **Regular** and **Premium**, including the exact integer-kobo installment terms.
 
-- Name, price in naira (stored as kobo), category capacity, description, benefits, sort order and active state.
-- Category capacity cannot exceed the venue capacity.
-- Category capacity cannot drop below seats already committed.
-- Deactivating a category hides it from new checkouts but keeps existing orders valid.
-- A category with zero remaining stays visible as sold out.
+- Name, full-payment price (₦, stored as kobo), installment total, number of payments, category capacity, description, benefits, sort order and active state.
+- Leave the installment fields blank for full-payment-only categories. The editor previews the integer-kobo split; the final installment absorbs any rounding remainder. Example: Premium `₦11,500` over 3 payments becomes `₦3,833.33 + ₦3,833.33 + ₦3,833.34`.
+- Category capacity cannot exceed the venue capacity. All categories share the same physical house, so remaining availability is capped by the seats left in the venue.
+- Deactivating a category hides it from new checkouts but keeps existing orders valid. A category with zero remaining stays visible as sold out.
+- The event-wide installment switch, payment interval, final due cut-off, grace period and reservation expiry are in **Admin → Settings**. Deadlines and reservation rules are applied by the maintenance RPC.
 
 ## Site content
 
@@ -105,11 +105,17 @@ The customer must use the same email address they entered on Paystack. Payment-w
 - See attendees, seats, tickets, installments, payments, email log and audit trail.
 - Record a manual payment (bank transfer confirmed outside Paystack). This is audited and uses the same idempotent payment RPC.
 - Cancel an unpaid order and release its seats.
-- Mark a refund or record a refund reference.
-- Resend passes.
+- Initiate a refund via the Paystack Refund API (one successful transaction at a time) or record a refund already processed in Paystack. A full refund voids un-scanned passes and releases seats.
+- Resend official ticket emails (with QR PNG attachments and PDF links).
+- Search by order reference, attendee name or email.
 - Export the filtered order list as CSV.
 
-Amounts are always verified server-side. Manual payment amounts cannot exceed the outstanding balance.
+Amounts are always verified server-side. Manual payment amounts cannot exceed the outstanding balance, and no admin action can silently mark an unpaid Paystack transaction as successful.
+
+### Doors, passes and seat numbers
+
+- Seat numbers use `AF10-001` style codes; ticket codes use `AF10-XXXX-XXXX`. They are separate identifiers.
+- The door scanner at `/scan` validates the ticket against the backend, shows attendee/seat/category, marks valid tickets checked in, and rejects duplicate or void passes. Manual code lookup is available.
 
 ## Door scanner
 

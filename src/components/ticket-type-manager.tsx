@@ -8,6 +8,7 @@ import {
   toggleTicketTypeAction,
   updateTicketTypeAction,
 } from "@/app/actions/admin";
+import { splitInstallmentAmounts } from "@/lib/installments";
 import { formatMoney, koboToNairaInput, nairaToKobo } from "@/lib/money";
 import type { TicketTypeAvailability } from "@/lib/types";
 
@@ -19,6 +20,8 @@ interface EventSummary {
 interface Draft {
   name: string;
   price: string;
+  installmentTotal: string;
+  installmentCount: string;
   capacity: string;
   description: string;
   benefits: string;
@@ -29,6 +32,8 @@ interface Draft {
 const blank: Draft = {
   name: "",
   price: "",
+  installmentTotal: "",
+  installmentCount: "2",
   capacity: "",
   description: "",
   benefits: "",
@@ -36,10 +41,27 @@ const blank: Draft = {
   isActive: true,
 };
 
+function installmentFields(draft: Draft): {
+  installmentTotalKobo: number | null;
+  installmentCount: number | null;
+} {
+  if (!draft.installmentTotal.trim()) {
+    return { installmentTotalKobo: null, installmentCount: null };
+  }
+  const total = nairaToKobo(draft.installmentTotal);
+  if (total <= 0) return { installmentTotalKobo: null, installmentCount: null };
+  return { installmentTotalKobo: total, installmentCount: Number(draft.installmentCount) };
+}
+
 function toDraft(type: TicketTypeAvailability): Draft {
   return {
     name: type.name,
     price: koboToNairaInput(type.price_kobo),
+    installmentTotal:
+      type.installment_total_kobo && type.installment_total_kobo > 0
+        ? koboToNairaInput(type.installment_total_kobo)
+        : "",
+    installmentCount: type.installment_count ? String(type.installment_count) : "2",
     capacity: String(type.capacity),
     description: type.description ?? "",
     benefits: type.benefits.join("\n"),
@@ -79,6 +101,22 @@ function TypeForm({
       setError("Enter a price greater than zero.");
       return;
     }
+    if (draft.installmentTotal.trim()) {
+      const installmentTotalKobo = nairaToKobo(draft.installmentTotal);
+      const installmentCount = Number(draft.installmentCount);
+      if (installmentTotalKobo <= 0) {
+        setError("Enter a valid installment total, or leave it blank.");
+        return;
+      }
+      if (!Number.isInteger(installmentCount) || installmentCount < 2 || installmentCount > 12) {
+        setError("Installment plans need 2 to 12 payments.");
+        return;
+      }
+      if (installmentTotalKobo < priceKobo) {
+        setError("The installment total cannot be less than the full-payment price.");
+        return;
+      }
+    }
     const capacity = Number(draft.capacity);
     if (!Number.isInteger(capacity) || capacity < 1) {
       setError("Enter a seat capacity of at least 1.");
@@ -92,6 +130,17 @@ function TypeForm({
       return;
     }
     setDraft(blank);
+  }
+
+  const previewTotalKobo = nairaToKobo(draft.installmentTotal);
+  const previewCount = Number(draft.installmentCount);
+  let previewAmounts: number[] = [];
+  if (previewTotalKobo > 0 && Number.isInteger(previewCount) && previewCount >= 2 && previewCount <= 12) {
+    try {
+      previewAmounts = splitInstallmentAmounts(previewTotalKobo, previewCount);
+    } catch {
+      previewAmounts = [];
+    }
   }
 
   return (
@@ -110,7 +159,7 @@ function TypeForm({
           />
         </div>
         <div>
-          <label className="field-label" htmlFor="type-price">Price per seat (₦)</label>
+          <label className="field-label" htmlFor="type-price">Full payment price per seat (₦)</label>
           <input
             id="type-price"
             type="text"
@@ -126,7 +175,53 @@ function TypeForm({
           </p>
         </div>
         <div>
-          <label className="field-label" htmlFor="type-capacity">Seat capacity</label>
+          <label className="field-label" htmlFor="type-installment-total">
+            Installment total per seat (₦)
+          </label>
+          <input
+            id="type-installment-total"
+            type="text"
+            inputMode="decimal"
+            value={draft.installmentTotal}
+            onChange={(event) => update("installmentTotal", event.target.value)}
+            placeholder="Leave blank to disable installments"
+            className="field font-mono"
+          />
+          <p className="mt-1.5 text-[10px] text-ash">
+            {previewTotalKobo > 0
+              ? `${formatMoney(previewTotalKobo)} total if paid by installments.`
+              : "Blank = full payment only for this category."}
+          </p>
+        </div>
+        <div>
+          <label className="field-label" htmlFor="type-installment-count">Number of payments</label>
+          <input
+            id="type-installment-count"
+            type="number"
+            min={2}
+            max={12}
+            value={draft.installmentCount}
+            onChange={(event) => update("installmentCount", event.target.value)}
+            disabled={!draft.installmentTotal.trim()}
+            className="field font-mono disabled:opacity-40"
+          />
+          <p className="mt-1.5 text-[10px] text-ash">
+            The final payment automatically absorbs any kobo rounding difference.
+          </p>
+        </div>
+        {previewAmounts.length ? (
+          <div className="border border-blood/25 bg-blood/[0.04] px-4 py-3 sm:col-span-2">
+            <p className="font-mono text-[8px] uppercase tracking-[0.18em] text-blood">
+              Schedule preview · {previewAmounts.length} payments
+            </p>
+            <p className="mt-1.5 font-mono text-[11px] leading-relaxed text-bone/80">
+              {previewAmounts.map((amount) => formatMoney(amount)).join(" + ")} ={" "}
+              {formatMoney(previewTotalKobo)}
+            </p>
+          </div>
+        ) : null}
+        <div>
+          <label className="field-label" htmlFor="type-capacity">Category capacity</label>
           <input
             id="type-capacity"
             type="number"
@@ -231,6 +326,7 @@ export function TicketTypeManager({
     const result = await createTicketTypeAction({
       name: draft.name.trim(),
       priceKobo: nairaToKobo(draft.price),
+      ...installmentFields(draft),
       capacity: Number(draft.capacity),
       description: draft.description.trim(),
       benefits: draft.benefits
@@ -252,6 +348,7 @@ export function TicketTypeManager({
     const result = await updateTicketTypeAction(id, {
       name: draft.name.trim(),
       priceKobo: nairaToKobo(draft.price),
+      ...installmentFields(draft),
       capacity: Number(draft.capacity),
       description: draft.description.trim(),
       benefits: draft.benefits
@@ -293,10 +390,11 @@ export function TicketTypeManager({
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-[12px] leading-relaxed text-ash">
-          Prices are never hardcoded. Create the real categories here — they appear on the public
-          site immediately. Venue capacity: {event.capacity} seats.
-          {event.installmentsEnabled ? " Installment plans are on." : " Installments are off."}
+        <p className="max-w-2xl text-[12px] leading-relaxed text-ash">
+          Set each category&apos;s full-payment price, installment total and number of payments.
+          Installment amounts are split in integer kobo, with the final payment absorbing rounding.
+          Changes appear on the public site immediately. Venue capacity: {event.capacity} seats.
+          {event.installmentsEnabled ? " Installment plans are enabled." : " Installment plans are switched off in Settings."}
         </p>
         {!creating ? (
           <button type="button" onClick={() => setCreating(true)} className="btn-primary !px-4 !py-3">
@@ -349,7 +447,12 @@ export function TicketTypeManager({
                 <div className="sm:col-span-3">
                   <p className="font-display text-2xl text-bone">{formatMoney(type.price_kobo)}</p>
                   <p className="mt-1 font-mono text-[8px] uppercase tracking-[0.14em] text-ash">
-                    per seat
+                    full payment · per seat
+                  </p>
+                  <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.12em] text-blood">
+                    {type.installment_total_kobo && type.installment_count
+                      ? `or ${formatMoney(type.installment_total_kobo)} · ${type.installment_count} payments`
+                      : "no installments"}
                   </p>
                 </div>
                 <div className="sm:col-span-2">

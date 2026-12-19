@@ -303,7 +303,9 @@ export async function beginPaymentForOrder(
       order_id: order.id,
       order_reference: order.reference,
       purpose,
+      installment_id: installmentId,
       attendee_name: profile.full_name,
+      ticket_type_id: order.ticket_type_id,
     },
   });
 

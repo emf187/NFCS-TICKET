@@ -73,6 +73,10 @@ export default async function OrderDetailPage({
   const fullyPaid = order.status === "paid";
   const notice = query.payment ? NOTICES[query.payment] : undefined;
   const outstanding = Math.max(0, order.total_amount_kobo - order.amount_paid_kobo);
+  const paidPercent =
+    order.total_amount_kobo > 0
+      ? Math.min(100, Math.floor((order.amount_paid_kobo / order.total_amount_kobo) * 10000) / 100)
+      : 0;
   const issued = order.attendees.filter((attendee) => attendee.ticket_code);
 
   const primaryLabel =
@@ -116,6 +120,56 @@ export default async function OrderDetailPage({
           ) : null}
         </div>
       </header>
+
+      {order.payment_plan === "installment" ? (
+        <section className="mt-6 border border-white/12 bg-coal/30 p-5 sm:p-6">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div>
+              <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-blood">
+                Installment progress
+              </p>
+              <p className="mt-2 font-display text-[clamp(1.7rem,3vw,2.3rem)] leading-none text-bone">
+                {paidPercent.toFixed(2)}% paid
+              </p>
+            </div>
+            <div className="grid grid-cols-3 gap-5 text-right sm:gap-8">
+              <div>
+                <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-ash">Total</p>
+                <p className="mt-1 font-mono text-[12px] text-bone/85">{formatMoney(order.total_amount_kobo)}</p>
+              </div>
+              <div>
+                <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-ash">Paid</p>
+                <p className="mt-1 font-mono text-[12px] text-bone/85">{formatMoney(order.amount_paid_kobo)}</p>
+              </div>
+              <div>
+                <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-ash">Remaining</p>
+                <p className={`mt-1 font-mono text-[12px] ${outstanding > 0 ? "text-blood" : "text-emerald-300"}`}>
+                  {formatMoney(outstanding)}
+                </p>
+              </div>
+            </div>
+          </div>
+          <div
+            role="progressbar"
+            aria-label="Installment payment progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={paidPercent}
+            className="mt-4 h-1.5 w-full overflow-hidden bg-white/10"
+          >
+            <div
+              className={`h-full ${outstanding > 0 ? "bg-blood" : "bg-emerald-400/80"}`}
+              style={{ width: `${Math.max(paidPercent, order.amount_paid_kobo > 0 ? 2 : 0)}%` }}
+            />
+          </div>
+          {next && dueKobo > 0 && canPay ? (
+            <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.14em] text-bone/60">
+              Next payment: {formatMoney(dueKobo)}
+              {next.installment ? ` · due ${formatDueDate(next.installment.due_date)}` : " · balance"}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
 
       {notice ? (
         <div
@@ -261,7 +315,7 @@ export default async function OrderDetailPage({
                     </span>
                     <div className="col-span-5 sm:col-span-4">
                       <p className="text-[12px] text-bone/80">
-                        {item.sequence === 1 ? "Deposit" : "Installment"}
+                        {item.sequence === 1 ? "First installment" : `Installment ${item.sequence}`}
                       </p>
                       <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.14em] text-ash">
                         Due {formatDueDate(item.due_date)}

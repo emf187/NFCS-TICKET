@@ -1,13 +1,61 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildFixedInstallmentSchedule,
   buildInstallmentSchedule,
   InstallmentPlanError,
   nextInstallmentPayment,
+  splitInstallmentAmounts,
   type PayableInstallment,
 } from "@/lib/installments";
 
 const EVENT = "2027-05-22T19:00:00+01:00";
 const NOW = new Date("2027-01-10T09:00:00Z");
+
+describe("category installment schedules (integer kobo)", () => {
+  it("splits Regular ₦6,000 into two ₦3,000 payments", () => {
+    expect(splitInstallmentAmounts(600_000, 2)).toEqual([300_000, 300_000]);
+    const schedule = buildFixedInstallmentSchedule({
+      totalKobo: 600_000,
+      count: 2,
+      intervalDays: 30,
+      eventDate: EVENT,
+      finalDueDaysBefore: 14,
+      now: NOW,
+    });
+    expect(schedule.map((item) => item.amountDueKobo)).toEqual([300_000, 300_000]);
+    expect(schedule.reduce((sum, item) => sum + item.amountDueKobo, 0)).toBe(600_000);
+    expect(schedule[0]?.dueDate).toBe("2027-01-10");
+    expect(schedule[1]?.dueDate).toBe("2027-02-09");
+  });
+
+  it("splits Premium ₦11,500 into 383333 + 383333 + 383334 kobo", () => {
+    const amounts = splitInstallmentAmounts(1_150_000, 3);
+    expect(amounts).toEqual([383_333, 383_333, 383_334]);
+    expect(amounts.reduce((sum, value) => sum + value, 0)).toBe(1_150_000);
+    const schedule = buildFixedInstallmentSchedule({
+      totalKobo: 1_150_000,
+      count: 3,
+      intervalDays: 30,
+      eventDate: EVENT,
+      finalDueDaysBefore: 14,
+      now: NOW,
+    });
+    expect(schedule.map((item) => item.amountDueKobo)).toEqual([383_333, 383_333, 383_334]);
+    expect(schedule).toHaveLength(3);
+    expect(schedule.every((item) => item.dueDate <= "2027-05-08")).toBe(true);
+  });
+
+  it("keeps exact totals when more than one seat is bought", () => {
+    const amounts = splitInstallmentAmounts(1_150_000 * 2, 3);
+    expect(amounts).toEqual([766_666, 766_666, 766_668]);
+    expect(amounts.reduce((sum, value) => sum + value, 0)).toBe(2_300_000);
+  });
+
+  it("rejects invalid installment counts or totals", () => {
+    expect(() => splitInstallmentAmounts(600_000, 1)).toThrow(InstallmentPlanError);
+    expect(() => splitInstallmentAmounts(0, 2)).toThrow(InstallmentPlanError);
+  });
+});
 
 describe("buildInstallmentSchedule", () => {
   it("splits a three-payment plan without losing kobo", () => {

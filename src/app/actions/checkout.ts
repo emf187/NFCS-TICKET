@@ -5,7 +5,7 @@ import { getAuthSession } from "@/lib/auth";
 import { generateOrderReference } from "@/lib/codes";
 import { AppError, errorMessage } from "@/lib/errors";
 import { getTicketTypeForCheckout } from "@/lib/event";
-import { buildInstallmentSchedule, InstallmentPlanError } from "@/lib/installments";
+import { buildFixedInstallmentSchedule, InstallmentPlanError } from "@/lib/installments";
 import { notifyOrderCreated } from "@/lib/notifications";
 import { beginPaymentForOrder, hydrateOrder } from "@/lib/orders";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -21,7 +21,11 @@ function friendlyOrderError(message: string): string {
   }
   if (message.includes("EVENT_NOT_ON_SALE")) return "Admissions are not open yet.";
   if (message.includes("INSTALLMENTS_DISABLED")) return "Installment plans are not available for this event.";
+  if (message.includes("INSTALLMENTS_UNAVAILABLE")) return "Installment plans are not available for this category.";
   if (message.includes("TICKET_TYPE_INACTIVE")) return "That category is no longer on sale.";
+  if (message.includes("INSTALLMENT_AMOUNT_INVALID") || message.includes("INSTALLMENT_TOTAL") || message.includes("INSTALLMENT_COUNT")) {
+    return "The installment schedule did not match the category price. Please refresh and try again.";
+  }
   if (message.includes("INSTALLMENT_DUE_AFTER_CUTOFF") || message.includes("INSTALLMENT_PAST_DUE")) {
     return "The installment dates no longer fit before the event. Please contact us.";
   }
@@ -57,11 +61,24 @@ export async function startCheckout(input: unknown): Promise<CheckoutActionResul
   if (!found) return { ok: false, error: "That ticket category is no longer available." };
   const { event, ticketType } = found;
 
-  if (data.plan === "installment" && !event.installments_enabled) {
-    return { ok: false, error: "Installment plans are not enabled for this event." };
+  if (data.plan === "installment") {
+    if (!event.installments_enabled) {
+      return { ok: false, error: "Installment plans are not enabled for this event." };
+    }
+    if (
+      !ticketType.installment_total_kobo ||
+      !ticketType.installment_count ||
+      ticketType.installment_count < 2
+    ) {
+      return { ok: false, error: "Installment plans are not available for this category." };
+    }
   }
 
-  const totalKobo = ticketType.price_kobo * data.quantity;
+  const unitTotalKobo =
+    data.plan === "installment"
+      ? (ticketType.installment_total_kobo as number)
+      : ticketType.price_kobo;
+  const totalKobo = unitTotalKobo * data.quantity;
   if (totalKobo <= 0) {
     return { ok: false, error: "This category is not priced correctly. Please contact us." };
   }
@@ -71,10 +88,9 @@ export async function startCheckout(input: unknown): Promise<CheckoutActionResul
 
   if (data.plan === "installment") {
     try {
-      const schedule = buildInstallmentSchedule({
+      const schedule = buildFixedInstallmentSchedule({
         totalKobo,
-        initialPercent: Number(event.installment_initial_percent),
-        count: event.installment_count,
+        count: ticketType.installment_count as number,
         intervalDays: event.installment_interval_days,
         eventDate: event.event_date,
         finalDueDaysBefore: event.installment_final_due_days_before,

@@ -1313,8 +1313,8 @@ export function ContentEditor({ initialContent }: { initialContent: SiteContent 
             </Card>
 
             <Card
-              title="Payment windows"
-              hint="External Paystack Shop links shown in Admissions. Customers pay in the window, then claim a QR pass with their Paystack reference. Remove every window to hide this section."
+              title="Legacy payment links"
+              hint="Optional external links, kept only for legacy claims. The built-in Paystack API checkout sells Regular and Premium tickets and should normally be used instead. Leave this list empty to hide it from Admissions."
             >
               {content.tickets.paymentWindows.length === 0 ? (
                 <p className="text-[11px] leading-relaxed text-ash">

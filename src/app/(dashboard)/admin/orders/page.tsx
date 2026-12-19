@@ -49,7 +49,28 @@ export default async function AdminOrdersPage({
     query = query.eq("status", status);
   }
   if (q) {
-    query = query.ilike("reference", `%${q.replace(/[%_,]/g, "")}%`);
+    const safe = q.replace(/[%_,()]/g, "").trim();
+    const pattern = `%${safe}%`;
+    const [{ data: matchedProfiles }, { data: matchedAttendees }] = await Promise.all([
+      admin
+        .from("profiles")
+        .select("id")
+        .or(`email.ilike.${pattern},full_name.ilike.${pattern},attendee_id.ilike.${pattern}`)
+        .limit(100),
+      admin
+        .from("attendees")
+        .select("order_id")
+        .or(`full_name.ilike.${pattern},email.ilike.${pattern}`)
+        .limit(200),
+    ]);
+    const profileIds = [...new Set((matchedProfiles ?? []).map((row) => row.id as string))];
+    const attendeeOrderIds = [
+      ...new Set((matchedAttendees ?? []).map((row) => row.order_id as string)),
+    ];
+    const parts = [`reference.ilike.${pattern}`];
+    if (profileIds.length) parts.push(`user_id.in.(${profileIds.join(",")})`);
+    if (attendeeOrderIds.length) parts.push(`id.in.(${attendeeOrderIds.join(",")})`);
+    query = query.or(parts.join(","));
   }
 
   const { data: orders } = await query.returns<OrderRecord[]>();
@@ -124,15 +145,17 @@ export default async function AdminOrdersPage({
 
         <form action="/admin/orders" className="flex items-center gap-2">
           {status !== "all" ? <input type="hidden" name="status" value={status} /> : null}
-          <label htmlFor="order-search" className="sr-only">Search by order reference</label>
-          <div className="relative flex-1 lg:w-72">
+          <label htmlFor="order-search" className="sr-only">
+            Search by reference, attendee name or email
+          </label>
+          <div className="relative flex-1 lg:w-80">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ash" aria-hidden />
             <input
               id="order-search"
               type="search"
               name="q"
               defaultValue={q}
-              placeholder="Search reference…"
+              placeholder="Reference, name or email…"
               className="field !py-2.5 pl-9 font-mono text-[12px]"
             />
           </div>

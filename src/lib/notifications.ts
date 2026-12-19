@@ -22,17 +22,21 @@ function eventEmailLine(event: EventRecord | null | undefined): string | undefin
   return `${formatEventDay(event.event_date, event.timezone)} · ${locationLabel(event)}`;
 }
 
-async function alreadySent(template: string, recipient: string): Promise<boolean> {
+async function alreadySent(
+  template: string,
+  recipient: string,
+  orderId?: string | null,
+): Promise<boolean> {
   const admin = createAdminClient();
   if (!admin) return false;
-  const { data } = await admin
+  let query = admin
     .from("email_logs")
     .select("id")
     .eq("template", template)
     .eq("recipient", recipient)
-    .eq("status", "sent")
-    .limit(1)
-    .maybeSingle();
+    .eq("status", "sent");
+  if (orderId) query = query.eq("order_id", orderId);
+  const { data } = await query.limit(1).maybeSingle();
   return Boolean(data);
 }
 
@@ -45,7 +49,7 @@ export async function notifyOrderCreated(order: OrderWithDetails, firstPaymentKo
     .eq("id", order.user_id)
     .maybeSingle<{ email: string; full_name: string }>();
   if (!profile?.email) return;
-  if (await alreadySent("order-created", profile.email)) return;
+  if (await alreadySent("order-created", profile.email, order.id)) return;
 
   await sendOrderCreatedEmail({
     to: profile.email,
@@ -95,6 +99,14 @@ export async function sendPostPaymentEmails(reference: string): Promise<void> {
   if (!baseOrder) return;
   const order = await hydrateOrder(baseOrder);
   const fullyPaid = order.status === "paid";
+  const upcoming = order.installments
+    .filter(
+      (item) =>
+        !["paid", "cancelled", "waived"].includes(item.status) &&
+        item.amount_paid_kobo < item.amount_due_kobo,
+    )
+    .sort((a, b) => a.sequence - b.sequence)[0];
+  const outstandingKobo = Math.max(0, order.total_amount_kobo - order.amount_paid_kobo);
 
   const { data: profile } = await admin
     .from("profiles")
@@ -109,14 +121,20 @@ export async function sendPostPaymentEmails(reference: string): Promise<void> {
         <p style="margin:0 0 16px;">Hello ${escapeHtml(profile.full_name || "there")},</p>
         <p style="margin:0 0 16px;">We have received your payment for <strong>${escapeHtml(order.reference)}</strong>.</p>
         <table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0;width:100%;font-size:13px;color:#cfc6c6;">
+          <tr><td style="padding:8px 0;border-bottom:1px solid #241416;">Category</td><td align="right" style="padding:8px 0;border-bottom:1px solid #241416;color:#F5F1F1;">${escapeHtml(order.ticket_type?.name ?? "Admission")}${order.quantity > 1 ? ` × ${order.quantity}` : ""}</td></tr>
           <tr><td style="padding:8px 0;border-bottom:1px solid #241416;">Paid now</td><td align="right" style="padding:8px 0;border-bottom:1px solid #241416;color:#F5F1F1;">${formatMoney(payment.amount_kobo)}</td></tr>
           <tr><td style="padding:8px 0;border-bottom:1px solid #241416;">Total paid</td><td align="right" style="padding:8px 0;border-bottom:1px solid #241416;color:#F5F1F1;">${formatMoney(order.amount_paid_kobo)} of ${formatMoney(order.total_amount_kobo)}</td></tr>
-          <tr><td style="padding:8px 0;">Balance</td><td align="right" style="padding:8px 0;color:#F5F1F1;">${formatMoney(order.total_amount_kobo - order.amount_paid_kobo)}</td></tr>
+          <tr><td style="padding:8px 0;${upcoming ? "border-bottom:1px solid #241416;" : ""}">Remaining balance</td><td align="right" style="padding:8px 0;${upcoming ? "border-bottom:1px solid #241416;" : ""}color:#F5F1F1;">${formatMoney(outstandingKobo)}</td></tr>
+          ${
+            upcoming
+              ? `<tr><td style="padding:8px 0;">Next installment</td><td align="right" style="padding:8px 0;color:#F5F1F1;">${formatMoney(upcoming.amount_due_kobo - upcoming.amount_paid_kobo)} · due ${formatDueDate(upcoming.due_date)}</td></tr>`
+              : ""
+          }
         </table>
         ${
           fullyPaid
-            ? "<p style=\"margin:0 0 16px;\">Your order is fully paid. Your seats are confirmed and your admission passes have been issued.</p>"
-            : "<p style=\"margin:0 0 16px;\">This is a provisional receipt. Your seats stay held while your plan is current. Admission passes are issued only when the order is fully paid.</p>"
+            ? "<p style=\"margin:0 0 16px;\">Your order is fully paid. Your seats are confirmed and your official QR admission passes have been issued.</p>"
+            : `<p style="margin:0 0 16px;">This is a provisional receipt — it is not an admission ticket. Your seat remains reserved while your installment plan is current. Next payment: <strong>${upcoming ? `${formatMoney(upcoming.amount_due_kobo - upcoming.amount_paid_kobo)} due ${formatDueDate(upcoming.due_date)}` : formatMoney(outstandingKobo)}</strong>. Admission passes are issued only when the order is fully paid.</p>`
         }
         <p style="margin:0;">Thank you for being part of the tenth edition.</p>`;
       await sendEmail({
@@ -151,34 +169,51 @@ export async function sendPostPaymentEmails(reference: string): Promise<void> {
     }
 
     for (const [email, attendees] of groups) {
-      if (await alreadySent("tickets-issued", email)) continue;
+      if (await alreadySent("tickets-issued", email, order.id)) continue;
       const rows = attendees
         .map((attendee) => {
           const passUrl = attendee.qr_token
             ? `${env.appUrl}/tickets/${attendee.qr_token}`
             : `${env.appUrl}/account/orders/${order.id}`;
+          const pdfUrl = attendee.qr_token
+            ? `${env.appUrl}/api/tickets/${attendee.qr_token}/pdf`
+            : passUrl;
           return `<tr>
-            <td style="padding:10px 0;border-bottom:1px solid #241416;color:#F5F1F1;">${escapeHtml(attendee.full_name)}<br /><span style="font-size:11px;color:#888888;">${escapeHtml(order.ticket_type?.name ?? "Admission")}</span></td>
+            <td style="padding:10px 0;border-bottom:1px solid #241416;color:#F5F1F1;">${escapeHtml(attendee.full_name)}<br /><span style="font-size:11px;color:#888888;">${escapeHtml(order.ticket_type?.name ?? "Admission")} · ${escapeHtml(attendee.ticket_code ?? "Pass pending")}</span></td>
             <td style="padding:10px 0;border-bottom:1px solid #241416;color:#cfc6c6;text-align:center;">${escapeHtml(attendee.seat_number ?? "—")}</td>
-            <td style="padding:10px 0;border-bottom:1px solid #241416;text-align:right;"><a href="${passUrl}" style="color:#B00020;">Open pass →</a></td>
+            <td style="padding:10px 0;border-bottom:1px solid #241416;text-align:right;white-space:nowrap;"><a href="${passUrl}" style="color:#B00020;">Open pass</a> · <a href="${pdfUrl}" style="color:#B00020;">PDF</a></td>
           </tr>`;
         })
         .join("");
 
+      const ticketAttachments: { filename: string; content: Buffer }[] = [];
+      for (const attendee of attendees) {
+        if (!attendee.ticket_code) continue;
+        try {
+          ticketAttachments.push({
+            filename: `${attendee.ticket_code}.png`,
+            content: await ticketQrPng(attendee.ticket_code),
+          });
+        } catch {
+          // The pass link still contains the QR code.
+        }
+      }
+
       await sendEmail({
         to: email,
-        subject: `Your admission pass — ART FIESTA AT 10`,
+        subject: `Your official ticket — ART FIESTA AT 10`,
         html: emailLayout({
-          preheader: "Your personal pass for ART FIESTA AT 10 is ready.",
-          heading: "Your pass is ready.",
+          preheader: "Your personal QR ticket for ART FIESTA AT 10 is ready.",
+          heading: "Your ticket is ready.",
           body: `
+            <p style="margin:0 0 16px;">Hello ${escapeHtml(attendees[0]?.full_name ?? "there")},</p>
             <p style="margin:0 0 16px;">${escapeHtml(order.event?.name ?? "ART FIESTA AT 10")} · ${formatDateTime(order.event?.event_date ?? null)}${order.event ? ` · ${escapeHtml(locationLabel(order.event))}` : ""}.</p>
-            <p style="margin:0 0 14px;">This pass is personal and admits one person once. Have it ready at the door.</p>
+            <p style="margin:0 0 14px;">Your payment is confirmed and your official ticket${attendees.length > 1 ? "s are" : " is"} below. The QR code${attendees.length > 1 ? "s are" : " is"} attached to this email. Each pass is personal and admits one person once.</p>
             <table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0;width:100%;font-size:13px;color:#cfc6c6;">
-              <tr><th align="left" style="padding:6px 0;font-size:10px;letter-spacing:2px;color:#888888;text-transform:uppercase;">Name</th><th align="center" style="padding:6px 0;font-size:10px;letter-spacing:2px;color:#888888;text-transform:uppercase;">Seat</th><th align="right" style="padding:6px 0;font-size:10px;letter-spacing:2px;color:#888888;text-transform:uppercase;">Pass</th></tr>
+              <tr><th align="left" style="padding:6px 0;font-size:10px;letter-spacing:2px;color:#888888;text-transform:uppercase;">Name</th><th align="center" style="padding:6px 0;font-size:10px;letter-spacing:2px;color:#888888;text-transform:uppercase;">Seat</th><th align="right" style="padding:6px 0;font-size:10px;letter-spacing:2px;color:#888888;text-transform:uppercase;">Ticket</th></tr>
               ${rows}
             </table>
-            <p style="margin:0 0 16px;">Order ${escapeHtml(order.reference)} is fully paid. Open your pass for the QR code and the printable PDF.</p>
+            <p style="margin:0 0 16px;">Order ${escapeHtml(order.reference)} is fully paid. Open your ticket for the QR code and downloadable PDF, or show the attached QR image at the door.</p>
             <p style="margin:0;">Doors open before the performance. Late admission is at the venue's discretion.</p>`,
           ctaLabel: "My tickets",
           ctaUrl: `${env.appUrl}/account/tickets`,
@@ -188,6 +223,7 @@ export async function sendPostPaymentEmails(reference: string): Promise<void> {
         template: "tickets-issued",
         userId: order.user_id,
         orderId: order.id,
+        attachments: ticketAttachments.length ? ticketAttachments : undefined,
       });
     }
   }
@@ -372,6 +408,73 @@ export async function sendInstallmentReminderBatch(): Promise<{ sent: number; ch
   }
 
   return { sent, checked };
+}
+
+/** Email the buyer when an order is cancelled or a refund is recorded/initiated. */
+export async function sendOrderClosedEmail(
+  orderId: string,
+  kind: "refund" | "cancel",
+  detail?: { amountKobo?: number; reference?: string | null; note?: string | null },
+): Promise<void> {
+  const admin = createAdminClient();
+  if (!admin) return;
+  const { data: baseOrder } = await admin
+    .from("orders")
+    .select("*")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (!baseOrder) return;
+  const order = await hydrateOrder(baseOrder);
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("email, full_name")
+    .eq("id", order.user_id)
+    .maybeSingle<{ email: string; full_name: string }>();
+  if (!profile?.email) return;
+
+  const amount =
+    detail?.amountKobo ??
+    (kind === "refund" ? order.amount_refunded_kobo : order.refund_due_kobo) ??
+    0;
+  const reference = detail?.reference ?? order.refund_reference ?? "";
+  const note = detail?.note ?? order.cancel_reason ?? "";
+  const isRefund = kind === "refund";
+  const body = `
+    <p style="margin:0 0 16px;">Hello ${escapeHtml(profile.full_name || "there")},</p>
+    <p style="margin:0 0 16px;">${
+      isRefund
+        ? `A refund has been recorded on order <strong>${escapeHtml(order.reference)}</strong>.`
+        : `Order <strong>${escapeHtml(order.reference)}</strong> has been cancelled.`
+    }</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0;width:100%;font-size:13px;color:#cfc6c6;">
+      <tr><td style="padding:8px 0;border-bottom:1px solid #241416;">Category</td><td align="right" style="padding:8px 0;border-bottom:1px solid #241416;color:#F5F1F1;">${escapeHtml(order.ticket_type?.name ?? "Admission")}</td></tr>
+      <tr><td style="padding:8px 0;border-bottom:1px solid #241416;">Amount</td><td align="right" style="padding:8px 0;border-bottom:1px solid #241416;color:#F5F1F1;">${formatMoney(Math.max(0, amount))}</td></tr>
+      ${reference ? `<tr><td style="padding:8px 0;border-bottom:1px solid #241416;">Reference</td><td align="right" style="padding:8px 0;border-bottom:1px solid #241416;color:#F5F1F1;font-family:monospace;">${escapeHtml(reference)}</td></tr>` : ""}
+      ${note ? `<tr><td style="padding:8px 0;">Note</td><td align="right" style="padding:8px 0;color:#F5F1F1;">${escapeHtml(note)}</td></tr>` : ""}
+    </table>
+    <p style="margin:0 0 16px;">${
+      isRefund
+        ? "Paystack and your bank control how long the refund takes to appear on your statement. Any un-scanned pass for a fully refunded order is now void."
+        : "Any admission pass on this order is now void. Money already paid is never confiscated — the organiser will contact you about any refund due."
+    }</p>
+    <p style="margin:0;">If you have questions, reply to this email or use the contact address on the website.</p>`;
+
+  await sendEmail({
+    to: profile.email,
+    subject: isRefund ? `Refund update — ${order.reference}` : `Order cancelled — ${order.reference}`,
+    html: emailLayout({
+      preheader: isRefund ? "A refund has been recorded on your order." : "Your order has been cancelled.",
+      heading: isRefund ? "Refund recorded." : "Order cancelled.",
+      body,
+      ctaLabel: "View my account",
+      ctaUrl: `${env.appUrl}/account/orders/${order.id}`,
+      footnote: "This is an automated message about your ART FIESTA AT 10 order.",
+      eventLine: eventEmailLine(order.event),
+    }),
+    template: isRefund ? "refund-recorded" : "order-cancelled",
+    userId: order.user_id,
+    orderId: order.id,
+  });
 }
 
 export async function resendOrderTickets(orderId: string): Promise<boolean> {

@@ -15,7 +15,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { startCheckout } from "@/app/actions/checkout";
-import { buildInstallmentSchedule, type InstallmentDraft } from "@/lib/installments";
+import { buildFixedInstallmentSchedule, type InstallmentDraft } from "@/lib/installments";
 import { formatDueDate, formatEventDate } from "@/lib/dates";
 import { locationLabel } from "@/lib/event-display";
 import { formatMoney } from "@/lib/money";
@@ -47,16 +47,27 @@ export function CheckoutForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const installmentsAvailable = event.installments_enabled;
-  const totalKobo = ticketType.price_kobo * quantity;
+  const installmentTotalPerSeat = ticketType.installment_total_kobo;
+  const installmentCount = ticketType.installment_count;
+  const installmentsAvailable =
+    event.installments_enabled &&
+    Boolean(installmentTotalPerSeat && installmentTotalPerSeat > 0) &&
+    Boolean(installmentCount && installmentCount >= 2);
+  const fullTotalKobo = ticketType.price_kobo * quantity;
+  const installmentTotalKobo = installmentsAvailable
+    ? (installmentTotalPerSeat as number) * quantity
+    : 0;
+  const totalKobo = plan === "installment" ? installmentTotalKobo : fullTotalKobo;
+  const installmentExtraKobo = Math.max(0, installmentTotalKobo - fullTotalKobo);
 
   const schedule: InstallmentDraft[] | null = useMemo(() => {
-    if (plan !== "installment" || !installmentsAvailable) return null;
+    if (plan !== "installment" || !installmentsAvailable || !installmentTotalPerSeat || !installmentCount) {
+      return null;
+    }
     try {
-      return buildInstallmentSchedule({
-        totalKobo,
-        initialPercent: Number(event.installment_initial_percent),
-        count: event.installment_count,
+      return buildFixedInstallmentSchedule({
+        totalKobo: installmentTotalPerSeat * quantity,
+        count: installmentCount,
         intervalDays: event.installment_interval_days,
         eventDate: event.event_date,
         finalDueDaysBefore: event.installment_final_due_days_before,
@@ -64,11 +75,19 @@ export function CheckoutForm({
     } catch {
       return null;
     }
-  }, [plan, installmentsAvailable, totalKobo, event]);
+  }, [
+    plan,
+    installmentsAvailable,
+    installmentTotalPerSeat,
+    installmentCount,
+    quantity,
+    event.installment_interval_days,
+    event.event_date,
+    event.installment_final_due_days_before,
+  ]);
 
-  const dueTodayKobo = plan === "installment" ? (schedule?.[0]?.amountDueKobo ?? Math.floor((totalKobo * Number(event.installment_initial_percent)) / 100)) : totalKobo;
+  const dueTodayKobo = plan === "installment" ? (schedule?.[0]?.amountDueKobo ?? 0) : fullTotalKobo;
   const balanceKobo = Math.max(0, totalKobo - dueTodayKobo);
-  const depositPercent = Math.round(Number(event.installment_initial_percent));
 
   function setQuantitySafe(next: number) {
     const value = Math.max(1, Math.min(maxQuantity, next));
@@ -164,7 +183,17 @@ export function CheckoutForm({
             <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-ash">
               {ticketType.name}
             </p>
-            <p className="mt-2 font-display text-2xl text-bone">{formatMoney(ticketType.price_kobo)}</p>
+            <p className="mt-2 font-display text-2xl text-bone">
+              {formatMoney(ticketType.price_kobo)}
+              <span className="ml-2 align-middle font-mono text-[9px] uppercase tracking-[0.14em] text-ash">
+                full payment
+              </span>
+            </p>
+            {ticketType.installment_total_kobo && ticketType.installment_count ? (
+              <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-blood">
+                or {formatMoney(ticketType.installment_total_kobo)} across {ticketType.installment_count} installments
+              </p>
+            ) : null}
             <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-ash">
               per seat · {formatEventDate(event.event_date)} · {locationLabel(event)}
             </p>
@@ -310,9 +339,11 @@ export function CheckoutForm({
                       {plan === "full" ? <Check className="h-2.5 w-2.5 text-white" aria-hidden /> : null}
                     </span>
                   </div>
-                  <p className="mt-3 font-display text-2xl text-bone">{formatMoney(totalKobo)}</p>
+                  <p className="mt-3 font-display text-2xl text-bone">{formatMoney(fullTotalKobo)}</p>
                   <p className="mt-2 text-[11px] leading-relaxed text-ash">
-                    One payment. Passes issued immediately after confirmation.
+                    {installmentsAvailable && installmentExtraKobo > 0
+                      ? `One payment. Saves ${formatMoney(installmentExtraKobo)} compared with the installment total.`
+                      : "One payment. Passes are issued immediately after payment confirmation."}
                   </p>
                 </button>
 
@@ -339,23 +370,25 @@ export function CheckoutForm({
                       {plan === "installment" ? <Check className="h-2.5 w-2.5 text-white" aria-hidden /> : null}
                     </span>
                   </div>
-                  <p className="mt-3 font-display text-2xl text-bone">{formatMoney(dueTodayKobo)}</p>
+                  <p className="mt-3 font-display text-2xl text-bone">
+                    {installmentsAvailable ? formatMoney(installmentTotalKobo) : "Closed"}
+                  </p>
                   <p className="mt-2 text-[11px] leading-relaxed text-ash">
                     {installmentsAvailable
-                      ? `${depositPercent}% deposit today, then ${Math.max(1, event.installment_count - 1)} payments. Tickets issue when fully paid.`
-                      : "Installment plans are not enabled for this event."}
+                      ? `${installmentCount} payments · ${formatMoney(dueTodayKobo)} today${installmentExtraKobo > 0 ? ` · ${formatMoney(installmentExtraKobo)} more than paying in full` : ""}. Tickets issue when fully paid.`
+                      : "Installment plans are not available for this category."}
                   </p>
                 </button>
               </div>
 
               {plan === "installment" && schedule ? (
                 <div className="mt-4 border border-white/12 bg-coal/30">
-                  <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
+                  <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-3">
                     <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-ash">
-                      Your schedule
+                      Installment schedule
                     </span>
-                    <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-ash">
-                      First payment today
+                    <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-bone/70">
+                      Total {formatMoney(installmentTotalKobo)}
                     </span>
                   </div>
                   <ol className="divide-y divide-white/10">
@@ -366,7 +399,7 @@ export function CheckoutForm({
                             {String(index + 1).padStart(2, "0")}
                           </span>
                           <span className="text-[13px] text-bone/80">
-                            {index === 0 ? "Deposit · today" : formatDueDate(item.dueDate)}
+                            {index === 0 ? "First installment · today" : formatDueDate(item.dueDate)}
                           </span>
                         </div>
                         <span className="font-mono text-[12px] text-bone">{formatMoney(item.amountDueKobo)}</span>
@@ -375,8 +408,9 @@ export function CheckoutForm({
                   </ol>
                   <p className="border-t border-white/10 px-5 py-3 text-[11px] leading-relaxed text-ash">
                     A {event.installment_grace_days}-day grace period applies to missed payments.
-                    Missed plans may be cancelled after the final due date; amounts paid are
-                    recorded for refund.
+                    Your seat stays reserved while the plan is current. If the plan is not brought
+                    up to date after the final due date, it may be cancelled and amounts paid are
+                    recorded for refund — never silently kept.
                   </p>
                 </div>
               ) : null}
@@ -432,24 +466,44 @@ export function CheckoutForm({
                     </span>
                   </div>
                   <dl className="mt-6 space-y-2.5 text-[12px]">
-                    <div className="flex justify-between gap-4 text-bone/60">
-                      <dt>
-                        {formatMoney(ticketType.price_kobo)} × {quantity}
-                      </dt>
-                      <dd className="font-mono text-bone/80">{formatMoney(totalKobo)}</dd>
-                    </div>
                     {plan === "installment" ? (
                       <>
                         <div className="flex justify-between gap-4 text-bone/60">
-                          <dt>Balance after deposit</dt>
+                          <dt>
+                            {formatMoney(ticketType.installment_total_kobo ?? 0)} × {quantity} installment total
+                          </dt>
+                          <dd className="font-mono text-bone/80">{formatMoney(installmentTotalKobo)}</dd>
+                        </div>
+                        <div className="flex justify-between gap-4 text-bone/60">
+                          <dt>Full-payment price</dt>
+                          <dd className="font-mono text-bone/80">
+                            {formatMoney(fullTotalKobo)}
+                            {installmentExtraKobo > 0 ? (
+                              <span className="text-blood"> · +{formatMoney(installmentExtraKobo)}</span>
+                            ) : null}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-4 text-bone/60">
+                          <dt>First payment today</dt>
+                          <dd className="font-mono text-bone/80">{formatMoney(dueTodayKobo)}</dd>
+                        </div>
+                        <div className="flex justify-between gap-4 text-bone/60">
+                          <dt>Balance after first payment</dt>
                           <dd className="font-mono text-bone/80">{formatMoney(balanceKobo)}</dd>
                         </div>
                         <div className="flex justify-between gap-4 text-bone/60">
                           <dt>Payments</dt>
-                          <dd className="font-mono text-bone/80">{event.installment_count} total</dd>
+                          <dd className="font-mono text-bone/80">{installmentCount} installments</dd>
                         </div>
                       </>
-                    ) : null}
+                    ) : (
+                      <div className="flex justify-between gap-4 text-bone/60">
+                        <dt>
+                          {formatMoney(ticketType.price_kobo)} × {quantity}
+                        </dt>
+                        <dd className="font-mono text-bone/80">{formatMoney(fullTotalKobo)}</dd>
+                      </div>
+                    )}
                   </dl>
                   <div className="mt-5 flex items-end justify-between gap-4 border-t border-white/10 pt-5">
                     <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-ash">
@@ -498,13 +552,14 @@ export function CheckoutForm({
 
               <div className="mt-4 space-y-2.5 border border-white/10 p-5 text-[11px] leading-relaxed text-ash">
                 <p>
-                  Seats are held for {event.reservation_minutes} minutes while you pay. If the hold
-                  lapses, the seats are released automatically.
+                  Seats are held for {event.reservation_minutes} minutes while you pay the first
+                  payment. If the hold lapses before payment, the seats are released automatically.
+                  Once an installment plan starts, the seat stays reserved while the plan is current.
                 </p>
                 <p>
                   {plan === "installment"
-                    ? "Passes are issued only after the full balance is cleared. Until then your receipts live in your account."
-                    : "Passes are emailed to each attendee as soon as the payment is confirmed."}
+                    ? "Passes are issued only after the full balance is cleared. Until then your receipts and schedule live in your account."
+                    : "Passes are emailed to each attendee as soon as the payment is verified by our server."}
                 </p>
               </div>
             </div>
