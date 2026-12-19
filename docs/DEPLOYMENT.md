@@ -22,10 +22,11 @@ Run the files in `supabase/migrations/` **in numeric order**:
 6. `0006_paystack_shop_passes.sql` — legacy payment-window claims, QR passes, door check-in and the organiser’s contact defaults
 7. `0007_api_tickets_installments.sql` — Regular/Premium categories, fixed kobo installment terms, AF10 seat numbers, API-first checkout cleanup and expanded admin metrics
 8. `0008_role_grants.sql` — explicit Data API grants for `service_role` (server) and RLS-limited public reads for `anon`/`authenticated`
+9. `0009_fix_ticket_random_source.sql` — makes ticket code/QR generation independent of where Supabase installs the `pgcrypto` extension schema
 
 ### Option A — SQL editor
 
-Open **Supabase → SQL Editor** and either paste `supabase/setup.sql` (all migrations `0001`–`0008` combined for a fresh project) or paste one migration file at a time in numeric order. Do not skip or reorder files. The schema is written to be re-runnable where practical.
+Open **Supabase → SQL Editor** and either paste `supabase/setup.sql` (all migrations `0001`–`0009` combined for a fresh project) or paste one migration file at a time in numeric order. Do not skip or reorder files. The schema is written to be re-runnable where practical.
 
 ### Option B — Supabase CLI
 

@@ -376,11 +376,12 @@ begin
       and not exists (select 1 from public.tickets t where t.attendee_id = a.id)
   loop
     loop
-      v_hex := upper(substr(encode(gen_random_bytes(4), 'hex'), 1, 8));
+      -- gen_random_uuid() is built into Postgres 13+ and needs no extension schema.
+      v_hex := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
       v_code := 'AF10-' || substr(v_hex, 1, 4) || '-' || substr(v_hex, 5, 4);
       exit when not exists (select 1 from public.tickets where ticket_code = v_code);
     end loop;
-    v_token := encode(gen_random_bytes(32), 'hex');
+    v_token := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
 
     insert into public.tickets (
       attendee_id, order_id, event_id, ticket_type_id, seat_id,

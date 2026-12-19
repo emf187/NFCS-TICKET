@@ -63,19 +63,6 @@ async function applyMigrations() {
 }
 
 await applyMigrations();
-// Stand-in for pgcrypto's gen_random_bytes, test harness only.
-await db.exec(`
-  create or replace function public.gen_random_bytes(p_length integer)
-  returns bytea
-  language sql
-  volatile
-  as $$
-    select substring(
-      decode(repeat(md5(random()::text || clock_timestamp()::text), 4), 'hex')
-      from 1 for p_length
-    );
-  $$;
-`);
 console.log("applied all migrations");
 
 let failures = 0;

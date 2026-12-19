@@ -61,7 +61,7 @@ export function CheckoutForm({
   const installmentExtraKobo = Math.max(0, installmentTotalKobo - fullTotalKobo);
 
   const schedule: InstallmentDraft[] | null = useMemo(() => {
-    if (plan !== "installment" || !installmentsAvailable || !installmentTotalPerSeat || !installmentCount) {
+    if (!installmentsAvailable || !installmentTotalPerSeat || !installmentCount) {
       return null;
     }
     try {
@@ -76,7 +76,6 @@ export function CheckoutForm({
       return null;
     }
   }, [
-    plan,
     installmentsAvailable,
     installmentTotalPerSeat,
     installmentCount,
@@ -86,7 +85,8 @@ export function CheckoutForm({
     event.installment_final_due_days_before,
   ]);
 
-  const dueTodayKobo = plan === "installment" ? (schedule?.[0]?.amountDueKobo ?? 0) : fullTotalKobo;
+  const firstInstallmentKobo = schedule?.[0]?.amountDueKobo ?? 0;
+  const dueTodayKobo = plan === "installment" ? firstInstallmentKobo : fullTotalKobo;
   const balanceKobo = Math.max(0, totalKobo - dueTodayKobo);
 
   function setQuantitySafe(next: number) {
@@ -375,7 +375,7 @@ export function CheckoutForm({
                   </p>
                   <p className="mt-2 text-[11px] leading-relaxed text-ash">
                     {installmentsAvailable
-                      ? `${installmentCount} payments · ${formatMoney(dueTodayKobo)} today${installmentExtraKobo > 0 ? ` · ${formatMoney(installmentExtraKobo)} more than paying in full` : ""}. Tickets issue when fully paid.`
+                      ? `${installmentCount} payments · ${formatMoney(firstInstallmentKobo)} today${installmentExtraKobo > 0 ? ` · ${formatMoney(installmentExtraKobo)} more than paying in full` : ""}. Tickets issue when fully paid.`
                       : "Installment plans are not available for this category."}
                   </p>
                 </button>
