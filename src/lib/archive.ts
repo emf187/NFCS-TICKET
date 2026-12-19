@@ -9,7 +9,7 @@ import type { ArchiveItem } from "@/lib/types";
  * - Moonlight 2025   — 21 March 2025
  * - Others           — undated stage pictures and loose archive clips with no reliable capture date
  *
- * All 117 items are compressed for the web. Photographs are 1600 px max;
+ * All 118 items are compressed for the web. Photographs are 1600 px max;
  * videos total under 50 MB. Edit or replace any of them in Admin → Content → Archive.
  */
 export const defaultArchiveItems: ArchiveItem[] = [
@@ -1112,6 +1112,16 @@ export const defaultArchiveItems: ArchiveItem[] = [
     caption: "From the archive: a performer in a denim jacket among the cast, captured on TikTok Live.",
     width: 720,
     height: 720,
+  },
+{
+    id: "archive-others-11",
+    imageUrl: "/media/archive/others-11.jpg",
+    year: "Undated",
+    collection: "Others",
+    title: "Around the Stool",
+    caption: "From the archive: performers gather around a bar stool on a purple-lit stage. Photograph: DG Studio.",
+    width: 1069,
+    height: 1600,
   },
 {
     id: "archive-film-01",

@@ -996,7 +996,7 @@ export function ContentEditor({ initialContent }: { initialContent: SiteContent 
           <>
             <Card
               title="A decade in frame"
-              hint="This is the ten-year retrospective gallery. It ships with 110 photographs and seven archive films across four collections. Each item carries a collection, a year, a title and an optional caption. Upload a poster and an MP4/WebM clip to add or replace a film; use the arrows to reorder."
+              hint="This is the ten-year retrospective gallery. It ships with 111 photographs and seven archive films across four collections. Each item carries a collection, a year, a title and an optional caption. Upload a poster and an MP4/WebM clip to add or replace a film; use the arrows to reorder."
             >
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field

@@ -117,6 +117,6 @@ docs                    environment, Paystack, email, deployment, admin, QA
 ## Notes
 
 - Ticket categories and prices are intentionally absent until an administrator creates them.
-- The archive ships with 110 real photographs and 7 archive films in `public/media/archive` (~75 MB); filters, lightbox and film playback work with no secrets.
+- The archive ships with 111 real photographs and 7 archive films in `public/media/archive` (~75 MB); filters, lightbox and film playback work with no secrets.
 - Legal copy is a template, not legal advice.
 - Live Supabase/Paystack/Resend flows require your own credentials and a staging run before production.

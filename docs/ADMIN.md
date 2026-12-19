@@ -62,7 +62,7 @@ Use **Public status** to move the event between draft, published and archived. P
 
 ### Ten-year archive
 
-- **Archive → Archive items**: the gallery ships with **110 photographs and 7 archive films** across ART FIESTA 2025, ART FIESTA 24, Moonlight 2025 and Others, bundled under `public/media/archive` (~75 MB total).
+- **Archive → Archive items**: the gallery ships with **111 photographs and 7 archive films** across ART FIESTA 2025, ART FIESTA 24, Moonlight 2025 and Others, bundled under `public/media/archive` (~75 MB total).
 - Each item needs a **poster image**, a **year** and a **title**; the caption is optional.
 - **Collection** groups items into the public filter bar (for example `ART FIESTA 2025` or `Others`). It falls back to the year when blank. The `Others` collection holds the loose archive films plus the additional undated stage pictures.
 - Add a **video clip** (MP4/WebM/MOV) to turn an item into a film; its poster is the image above. Leave it empty for a photograph.
