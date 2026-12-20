@@ -524,6 +524,33 @@ try {
 }
 check("cannot reserve seats beyond the house capacity", oversold);
 
+// ── Maintenance sweep ────────────────────────────────────────────────────
+const planOrder = await createOrder({
+  ref: "SMALL-3",
+  typeId: smallType.id,
+  plan: "installment",
+  amounts: [300_000, 300_000],
+  evtId: "00000000-0000-0000-0000-000000000099",
+});
+await db.query(
+  `update public.installments set due_date = current_date - 30 where order_id = $1`,
+  [planOrder.id],
+);
+const sweep = (await one<{ r: Row }>("select public.release_expired_reservations() as r")).r;
+const planAfter = await one<{ status: string }>(
+  "select status from public.orders where id = $1",
+  [planOrder.id],
+);
+const planSeats = await one<{ n: number }>(
+  "select count(*)::int as n from public.seats where order_id = $1",
+  [planOrder.id],
+);
+check(
+  "maintenance sweep cancels a past-grace installment plan and frees its seat",
+  planAfter.status === "cancelled" && planSeats.n === 0 && Number(sweep.cancelled_plans) === 1,
+  JSON.stringify({ sweep, planAfter, planSeats }),
+);
+
 // ── Migrations are re-runnable ───────────────────────────────────────────
 try {
   for (const file of await loadMigrations()) {

@@ -14,21 +14,22 @@ Target: **Vercel** for the Next.js app, **Supabase** for Postgres/Auth/Storage, 
 
 Run the files in `supabase/migrations/` **in numeric order**:
 
-1. `0001_schema.sql` — tables, enums, indexes, seed event
-2. `0002_functions.sql` — seat allocation, orders, payments, refunds, check-in, rate limits
-3. `0003_rls.sql` — row level security policies
-4. `0004_storage.sql` — public `media` bucket and admin-only write policies
-5. `0005_admin_metrics.sql` — admin dashboard aggregate RPC
-6. `0006_paystack_shop_passes.sql` — legacy payment-window claims, QR passes, door check-in and the organiser’s contact defaults
-7. `0007_api_tickets_installments.sql` — Regular/Premium categories, fixed kobo installment terms, AF10 seat numbers, API-first checkout cleanup and expanded admin metrics
-8. `0008_role_grants.sql` — explicit Data API grants for `service_role` (server) and RLS-limited public reads for `anon`/`authenticated`
-9. `0009_fix_ticket_random_source.sql` — makes ticket code/QR generation independent of where Supabase installs the `pgcrypto` extension schema
+1. `0001_schema.sql` â€” tables, enums, indexes, seed event
+2. `0002_functions.sql` â€” seat allocation, orders, payments, refunds, check-in, rate limits
+3. `0003_rls.sql` â€” row level security policies
+4. `0004_storage.sql` â€” public `media` bucket and admin-only write policies
+5. `0005_admin_metrics.sql` â€” admin dashboard aggregate RPC
+6. `0006_paystack_shop_passes.sql` â€” legacy payment-window claims, QR passes, door check-in and the organiserâ€™s contact defaults
+7. `0007_api_tickets_installments.sql` â€” Regular/Premium categories, fixed kobo installment terms, AF10 seat numbers, API-first checkout cleanup and expanded admin metrics
+8. `0008_role_grants.sql` â€” explicit Data API grants for `service_role` (server) and RLS-limited public reads for `anon`/`authenticated`
+9. `0009_fix_ticket_random_source.sql` â€” makes ticket code/QR generation independent of where Supabase installs the `pgcrypto` extension schema
+10. `0010_fix_release_expired_reservations_lock.sql` â€” fixes the maintenance sweep SQL (`FOR UPDATE` cannot be combined with an aggregate), so expired reservations and past-grace installment plans are actually released
 
-### Option A — SQL editor
+### Option A â€” SQL editor
 
-Open **Supabase → SQL Editor** and either paste `supabase/setup.sql` (all migrations `0001`–`0009` combined for a fresh project) or paste one migration file at a time in numeric order. Do not skip or reorder files. The schema is written to be re-runnable where practical.
+Open **Supabase â†’ SQL Editor** and either paste `supabase/setup.sql` (all migrations `0001`â€“`0009` combined for a fresh project) or paste one migration file at a time in numeric order. Do not skip or reorder files. The schema is written to be re-runnable where practical.
 
-### Option B — Supabase CLI
+### Option B â€” Supabase CLI
 
 ```bash
 supabase login
@@ -47,22 +48,22 @@ select proname from pg_proc where proname in (
 );
 ```
 
-Migration `0007` seeds the two real categories: **Regular** (`₦5,000` full; `₦6,000` across 2 installments of `₦3,000`) and **Premium** (`₦10,000` full; `₦11,500` across `383333 + 383333 + 383334` kobo). All prices, installment totals and payment counts remain editable in **Admin → Categories**. Sales run through the built-in Paystack Transaction API checkout; fixed Paystack Payment Pages are not used.
+Migration `0007` seeds the two real categories: **Regular** (`â‚¦5,000` full; `â‚¦6,000` across 2 installments of `â‚¦3,000`) and **Premium** (`â‚¦10,000` full; `â‚¦11,500` across `383333 + 383333 + 383334` kobo). All prices, installment totals and payment counts remain editable in **Admin â†’ Categories**. Sales run through the built-in Paystack Transaction API checkout; fixed Paystack Payment Pages are not used.
 
-The site content ships with the organiser’s contact details (`nag.fupre@gmail.com`, Instagram `@nfcsartgroup_fupre`) editable under **Admin → Site content → Contact**. The older `/claim` payment-window flow remains available only if an administrator deliberately adds a legacy external window link.
+The site content ships with the organiserâ€™s contact details (`nag.fupre@gmail.com`, Instagram `@nfcsartgroup_fupre`) editable under **Admin â†’ Site content â†’ Contact**. The older `/claim` payment-window flow remains available only if an administrator deliberately adds a legacy external window link.
 
-The seed also pre-fills the confirmed venue: **FUPRE Auditorium**, Federal University of Petroleum Resources, Effurun, **Warri, Delta State**. Change it in **Admin → Settings → Time & place** if the plan moves. Clearing the venue or address is safe: the public site then says “to be announced” rather than inventing a place.
+The seed also pre-fills the confirmed venue: **FUPRE Auditorium**, Federal University of Petroleum Resources, Effurun, **Warri, Delta State**. Change it in **Admin â†’ Settings â†’ Time & place** if the plan moves. Clearing the venue or address is safe: the public site then says â€œto be announcedâ€ rather than inventing a place.
 
 ## 3. Auth configuration
 
-In **Supabase → Authentication → URL Configuration**:
+In **Supabase â†’ Authentication â†’ URL Configuration**:
 
 - Site URL: `https://your-domain.com`
 - Redirect URLs:
   - `https://your-domain.com/auth/callback`
   - `http://localhost:3000/auth/callback`
 
-In **Authentication → Email Templates → Magic Link**, include the six-digit token:
+In **Authentication â†’ Email Templates â†’ Magic Link**, include the six-digit token:
 
 ```html
 <p>Your sign-in code is <strong>{{ .Token }}</strong></p>
@@ -98,7 +99,7 @@ Never expose a role selector to the browser. Role changes are SQL-only by design
 
 ## 5. Configure the app
 
-Copy `.env.example` to `.env.local` locally, and add every value in Vercel under **Settings → Environment Variables**.
+Copy `.env.example` to `.env.local` locally, and add every value in Vercel under **Settings â†’ Environment Variables**.
 
 Minimum for a working box office:
 
@@ -125,7 +126,7 @@ npm run check     # typecheck + unit tests
 npm run build
 ```
 
-Push to the connected Git branch. Vercel builds automatically. Set the production domain in **Settings → Domains**, then redeploy so `metadataBase` and emails use the final URL.
+Push to the connected Git branch. Vercel builds automatically. Set the production domain in **Settings â†’ Domains**, then redeploy so `metadataBase` and emails use the final URL.
 
 ## 7. Scheduled maintenance
 
@@ -157,17 +158,17 @@ Full setup: `docs/PAYSTACK.md` and `docs/EMAIL.md`.
 
 After deployment:
 
-1. **Settings** — set date, start time, venue, address, city, capacity, installments.
-2. **Categories** — create the real ticket categories, prices and capacities.
-3. **Content** — upload the hero video, trailer, poster, and archive images or films.
-4. **Orders** — verify the first test order end to end.
+1. **Settings** â€” set date, start time, venue, address, city, capacity, installments.
+2. **Categories** â€” create the real ticket categories, prices and capacities.
+3. **Content** â€” upload the hero video, trailer, poster, and archive images or films.
+4. **Orders** â€” verify the first test order end to end.
 
 Uploads go directly to the Supabase `media` bucket using short-lived signed URLs. The browser never receives the service role key.
 
 ## 10. Post-deploy checklist
 
 - [ ] `https://your-domain.com` loads with the real date, time and venue.
-- [ ] A change in **Admin → Settings** appears on the homepage within 30 seconds or immediately after refresh.
+- [ ] A change in **Admin â†’ Settings** appears on the homepage within 30 seconds or immediately after refresh.
 - [ ] Ticket categories show real prices created by the admin.
 - [ ] Paystack test payment succeeds and the order turns `paid`.
 - [ ] Webhook row shows `processed` in `webhook_events`.
@@ -180,7 +181,7 @@ Uploads go directly to the Supabase `media` bucket using short-lived signed URLs
 
 ## 11. Operations
 
-- Supabase → **Database → Backups**: enable scheduled backups before sales open.
+- Supabase â†’ **Database â†’ Backups**: enable scheduled backups before sales open.
 - Watch `webhook_events` for `failed`, `email_logs` for `failed`, and the admin overview for overdue installments.
 - Rotate `CRON_SECRET`, Paystack and Resend keys if exposed.
 - Never run destructive SQL on the production project. Test migrations on a staging project first.
