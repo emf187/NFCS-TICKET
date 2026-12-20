@@ -3,7 +3,14 @@ import "server-only";
 import { defaultContent } from "@/lib/content";
 import { env } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { escapeHtml, emailLayout, sendEmail, sendInstallmentReminderEmail, sendOrderCreatedEmail } from "@/lib/email";
+import {
+  escapeHtml,
+  emailLayout,
+  sendEmail,
+  sendInstallmentReminderEmail,
+  sendOrderCreatedEmail,
+  type EmailAttachment,
+} from "@/lib/email";
 import { formatMoney } from "@/lib/money";
 import { formatDateTime, formatDueDate, formatEventDay } from "@/lib/dates";
 import { locationLabel } from "@/lib/event-display";
@@ -38,6 +45,69 @@ async function alreadySent(
   if (orderId) query = query.eq("order_id", orderId);
   const { data } = await query.limit(1).maybeSingle();
   return Boolean(data);
+}
+
+/**
+ * Build PNG QR attachments for a group of attendees. The attachments are also
+ * referenced inline from the email HTML via `cid:` so the QR code is visible in
+ * the message body, with the PNG still available for offline use at the door.
+ */
+async function buildTicketQrAttachments(
+  attendees: OrderWithDetails["attendees"],
+): Promise<{ attachments: EmailAttachment[]; contentIds: Map<string, string> }> {
+  const attachments: EmailAttachment[] = [];
+  const contentIds = new Map<string, string>();
+  for (const attendee of attendees) {
+    if (!attendee.ticket_code || contentIds.has(attendee.ticket_code)) continue;
+    try {
+      const contentId = `ticket-${attendee.ticket_code}`;
+      attachments.push({
+        filename: `${attendee.ticket_code}.png`,
+        content: await ticketQrPng(attendee.ticket_code),
+        contentType: "image/png",
+        contentId,
+      });
+      contentIds.set(attendee.ticket_code, contentId);
+    } catch {
+      // The pass link still contains the QR code.
+    }
+  }
+  return { attachments, contentIds };
+}
+
+function ticketBlockHtml(
+  attendee: OrderWithDetails["attendees"][number],
+  options: {
+    order: OrderWithDetails;
+    contentId?: string;
+    passUrl: string;
+    pdfUrl?: string;
+  },
+): string {
+  const code = attendee.ticket_code ?? "Pass pending";
+  const category = options.order.ticket_type?.name ?? "Admission";
+  const links = [
+    `<a href="${options.passUrl}" style="color:#B00020;font-weight:bold;text-decoration:none;">Open pass</a>`,
+    options.pdfUrl
+      ? `<a href="${options.pdfUrl}" style="color:#B00020;font-weight:bold;text-decoration:none;">PDF</a>`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' <span style="color:#555555;">·</span> ');
+  const qrCell = options.contentId
+    ? `<img src="cid:${options.contentId}" width="112" height="112" alt="QR code for ${escapeHtml(code)}" style="display:block;width:112px;height:112px;background:#ffffff;padding:6px;border:1px solid #241416;" />`
+    : `<div style="width:124px;height:124px;border:1px dashed #241416;color:#888888;font-size:10px;line-height:124px;text-align:center;text-transform:uppercase;letter-spacing:1px;">QR on pass</div>`;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:0 0 14px;border:1px solid #241416;background:#0d0d0d;">
+    <tr>
+      <td width="142" style="width:142px;padding:12px 0 12px 12px;vertical-align:top;">${qrCell}</td>
+      <td style="padding:12px 14px;vertical-align:top;font-size:13px;line-height:1.65;color:#cfc6c6;">
+        <div style="font-size:16px;font-weight:bold;color:#F5F1F1;">${escapeHtml(attendee.full_name)}</div>
+        <div style="margin-top:2px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#888888;">${escapeHtml(category)} · ${escapeHtml(code)}</div>
+        <div style="margin-top:8px;">Seat <strong style="color:#F5F1F1;">${escapeHtml(attendee.seat_number ?? "—")}</strong></div>
+        <div style="margin-top:8px;">${links}</div>
+      </td>
+    </tr>
+  </table>`;
 }
 
 export async function notifyOrderCreated(order: OrderWithDetails, firstPaymentKobo: number): Promise<void> {
@@ -170,34 +240,23 @@ export async function sendPostPaymentEmails(reference: string): Promise<void> {
 
     for (const [email, attendees] of groups) {
       if (await alreadySent("tickets-issued", email, order.id)) continue;
-      const rows = attendees
+      const { attachments: ticketAttachments, contentIds } = await buildTicketQrAttachments(attendees);
+      const blocks = attendees
         .map((attendee) => {
           const passUrl = attendee.qr_token
             ? `${env.appUrl}/tickets/${attendee.qr_token}`
             : `${env.appUrl}/account/orders/${order.id}`;
           const pdfUrl = attendee.qr_token
             ? `${env.appUrl}/api/tickets/${attendee.qr_token}/pdf`
-            : passUrl;
-          return `<tr>
-            <td style="padding:10px 0;border-bottom:1px solid #241416;color:#F5F1F1;">${escapeHtml(attendee.full_name)}<br /><span style="font-size:11px;color:#888888;">${escapeHtml(order.ticket_type?.name ?? "Admission")} · ${escapeHtml(attendee.ticket_code ?? "Pass pending")}</span></td>
-            <td style="padding:10px 0;border-bottom:1px solid #241416;color:#cfc6c6;text-align:center;">${escapeHtml(attendee.seat_number ?? "—")}</td>
-            <td style="padding:10px 0;border-bottom:1px solid #241416;text-align:right;white-space:nowrap;"><a href="${passUrl}" style="color:#B00020;">Open pass</a> · <a href="${pdfUrl}" style="color:#B00020;">PDF</a></td>
-          </tr>`;
+            : undefined;
+          return ticketBlockHtml(attendee, {
+            order,
+            contentId: attendee.ticket_code ? contentIds.get(attendee.ticket_code) : undefined,
+            passUrl,
+            pdfUrl,
+          });
         })
         .join("");
-
-      const ticketAttachments: { filename: string; content: Buffer }[] = [];
-      for (const attendee of attendees) {
-        if (!attendee.ticket_code) continue;
-        try {
-          ticketAttachments.push({
-            filename: `${attendee.ticket_code}.png`,
-            content: await ticketQrPng(attendee.ticket_code),
-          });
-        } catch {
-          // The pass link still contains the QR code.
-        }
-      }
 
       await sendEmail({
         to: email,
@@ -208,12 +267,9 @@ export async function sendPostPaymentEmails(reference: string): Promise<void> {
           body: `
             <p style="margin:0 0 16px;">Hello ${escapeHtml(attendees[0]?.full_name ?? "there")},</p>
             <p style="margin:0 0 16px;">${escapeHtml(order.event?.name ?? "ART FIESTA AT 10")} · ${formatDateTime(order.event?.event_date ?? null)}${order.event ? ` · ${escapeHtml(locationLabel(order.event))}` : ""}.</p>
-            <p style="margin:0 0 14px;">Your payment is confirmed and your official ticket${attendees.length > 1 ? "s are" : " is"} below. The QR code${attendees.length > 1 ? "s are" : " is"} attached to this email. Each pass is personal and admits one person once.</p>
-            <table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0;width:100%;font-size:13px;color:#cfc6c6;">
-              <tr><th align="left" style="padding:6px 0;font-size:10px;letter-spacing:2px;color:#888888;text-transform:uppercase;">Name</th><th align="center" style="padding:6px 0;font-size:10px;letter-spacing:2px;color:#888888;text-transform:uppercase;">Seat</th><th align="right" style="padding:6px 0;font-size:10px;letter-spacing:2px;color:#888888;text-transform:uppercase;">Ticket</th></tr>
-              ${rows}
-            </table>
-            <p style="margin:0 0 16px;">Order ${escapeHtml(order.reference)} is fully paid. Open your ticket for the QR code and downloadable PDF, or show the attached QR image at the door.</p>
+            <p style="margin:0 0 14px;">Your payment is confirmed and your official ticket${attendees.length > 1 ? "s are" : " is"} below. ${attendees.length > 1 ? "Each QR code is" : "The QR code is"} shown here and attached to this email. Each pass is personal and admits one person once.</p>
+            ${blocks}
+            <p style="margin:0 0 16px;">Order ${escapeHtml(order.reference)} is fully paid. Open your pass to show the QR code on screen or download the printable PDF, or show the attached QR image at the door.</p>
             <p style="margin:0;">Doors open before the performance. Late admission is at the venue's discretion.</p>`,
           ctaLabel: "My tickets",
           ctaUrl: `${env.appUrl}/account/tickets`,
@@ -267,10 +323,14 @@ export async function sendShopPassEmail(view: ShopPassView): Promise<boolean> {
   const pdfUrl = `${env.appUrl}/api/passes/${pass.qr_token}/pdf`;
   const amountLine =
     claim.amount_kobo && claim.amount_kobo > 0 ? formatMoney(claim.amount_kobo) : "Confirmed";
-  let attachments: { filename: string; content: Buffer }[] | undefined;
+  let attachments: EmailAttachment[] | undefined;
   try {
     attachments = [
-      { filename: `AF10-${pass.ticket_code}.png`, content: await ticketQrPng(pass.ticket_code) },
+      {
+        filename: `AF10-${pass.ticket_code}.png`,
+        content: await ticketQrPng(pass.ticket_code),
+        contentType: "image/png",
+      },
     ];
   } catch {
     attachments = undefined;
@@ -491,14 +551,21 @@ export async function resendOrderTickets(orderId: string): Promise<boolean> {
   }
 
   for (const [email, attendees] of groups) {
-    const rows = attendees
+    const { attachments: ticketAttachments, contentIds } = await buildTicketQrAttachments(attendees);
+    const blocks = attendees
       .map((attendee) => {
-        const passUrl = attendee.qr_token ? `${env.appUrl}/tickets/${attendee.qr_token}` : `${env.appUrl}/account`;
-        return `<tr>
-          <td style="padding:10px 0;border-bottom:1px solid #241416;color:#F5F1F1;">${escapeHtml(attendee.full_name)}</td>
-          <td style="padding:10px 0;border-bottom:1px solid #241416;color:#cfc6c6;text-align:center;">${escapeHtml(attendee.seat_number ?? "—")}</td>
-          <td style="padding:10px 0;border-bottom:1px solid #241416;text-align:right;"><a href="${passUrl}" style="color:#B00020;">Open pass →</a></td>
-        </tr>`;
+        const passUrl = attendee.qr_token
+          ? `${env.appUrl}/tickets/${attendee.qr_token}`
+          : `${env.appUrl}/account`;
+        const pdfUrl = attendee.qr_token
+          ? `${env.appUrl}/api/tickets/${attendee.qr_token}/pdf`
+          : undefined;
+        return ticketBlockHtml(attendee, {
+          order: detailed,
+          contentId: attendee.ticket_code ? contentIds.get(attendee.ticket_code) : undefined,
+          passUrl,
+          pdfUrl,
+        });
       })
       .join("");
 
@@ -506,10 +573,10 @@ export async function resendOrderTickets(orderId: string): Promise<boolean> {
       to: email,
       subject: "Your admission pass (resent) — ART FIESTA AT 10",
       html: emailLayout({
-        preheader: "Your personal pass, resent.",
+        preheader: "Your personal QR pass, resent.",
         heading: "Your pass, again.",
-        body: `<p style="margin:0 0 16px;">A resent copy of the admission pass for ${formatDateTime(detailed.event?.event_date ?? null)}.</p>
-          <table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0;width:100%;font-size:13px;color:#cfc6c6;">${rows}</table>
+        body: `<p style="margin:0 0 16px;">A resent copy of the admission pass for ${formatDateTime(detailed.event?.event_date ?? null)}. The QR code${attendees.length > 1 ? "s are" : " is"} shown below and attached to this email.</p>
+          ${blocks}
           <p style="margin:0;">Order ${escapeHtml(detailed.reference)} · seats ${escapeHtml(detailed.attendees.map((a) => a.seat_number ?? "—").join(", "))}.</p>`,
         ctaLabel: "My tickets",
         ctaUrl: `${env.appUrl}/account/tickets`,
@@ -519,6 +586,7 @@ export async function resendOrderTickets(orderId: string): Promise<boolean> {
       template: "tickets-resent",
       userId: detailed.user_id,
       orderId: detailed.id,
+      attachments: ticketAttachments.length ? ticketAttachments : undefined,
     });
   }
 

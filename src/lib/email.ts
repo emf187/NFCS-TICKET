@@ -15,6 +15,13 @@ export function escapeHtml(value: string): string {
     .replaceAll("'", "&#039;");
 }
 
+export interface EmailAttachment {
+  filename: string;
+  content: Buffer;
+  contentType?: string;
+  contentId?: string;
+}
+
 interface EmailInput {
   to: string;
   subject: string;
@@ -22,7 +29,7 @@ interface EmailInput {
   template: string;
   userId?: string | null;
   orderId?: string | null;
-  attachments?: { filename: string; content: Buffer }[];
+  attachments?: EmailAttachment[];
 }
 
 export async function sendEmail(input: EmailInput): Promise<{ sent: boolean; id?: string }> {
