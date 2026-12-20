@@ -82,3 +82,13 @@ export function safeNextPath(value: string | null | undefined, fallback = "/acco
   if (!value.startsWith("/") || value.startsWith("//")) return fallback;
   return value;
 }
+
+/**
+ * Where a signed-in user should land. Admins go straight to the control room
+ * after the default sign-in, unless a deeper page was explicitly requested.
+ */
+export async function postSignInPath(next: string): Promise<string> {
+  if (next !== "/account") return next;
+  const session = await getAuthSession().catch(() => null);
+  return session?.profile.role === "admin" ? "/admin" : next;
+}

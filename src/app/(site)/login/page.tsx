@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/login-form";
-import { safeNextPath } from "@/lib/auth";
+import { postSignInPath, safeNextPath } from "@/lib/auth";
 import { mergeContent } from "@/lib/content";
 import { getEventRecord } from "@/lib/event";
 import { getSessionUser } from "@/lib/supabase/server";
@@ -24,7 +24,7 @@ export default async function LoginPage({
   const params = await searchParams;
   const next = safeNextPath(params.next);
   const user = await getSessionUser();
-  if (user) redirect(next);
+  if (user) redirect(await postSignInPath(next));
   const event = await getEventRecord().catch(() => null);
   const content = mergeContent(event?.content);
 

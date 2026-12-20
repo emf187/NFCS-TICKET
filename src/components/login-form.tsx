@@ -88,17 +88,27 @@ export function LoginForm({
       return;
     }
     setBusy(true);
-    const { error: authError } = await supabase.auth.verifyOtp({
+    const { data: authData, error: authError } = await supabase.auth.verifyOtp({
       email: email.trim().toLowerCase(),
       token: code.trim(),
       type: "email",
     });
-    setBusy(false);
-    if (authError) {
+    if (authError || !authData.user) {
+      setBusy(false);
       setError("That code is not valid or has expired. Request a new one.");
       return;
     }
-    router.replace(next);
+    let destination = next;
+    if (next === "/account") {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", authData.user.id)
+        .maybeSingle<{ role: string }>();
+      if (profile?.role === "admin") destination = "/admin";
+    }
+    setBusy(false);
+    router.replace(destination);
     router.refresh();
   }
 

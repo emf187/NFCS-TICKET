@@ -45,6 +45,12 @@ export async function updateSession(request: NextRequest) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/account";
     redirectUrl.search = "";
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle<{ role: string }>();
+    if (profile?.role === "admin") redirectUrl.pathname = "/admin";
     return NextResponse.redirect(redirectUrl);
   }
 

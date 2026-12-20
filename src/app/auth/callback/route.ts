@@ -1,6 +1,21 @@
 import { NextResponse, type NextRequest } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/auth";
+
+async function postAuthDestination(supabase: SupabaseClient, next: string): Promise<string> {
+  if (next !== "/account") return next;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return next;
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle<{ role: string }>();
+  return profile?.role === "admin" ? "/admin" : next;
+}
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
@@ -16,7 +31,10 @@ export async function GET(request: NextRequest) {
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(`${origin}${next}`);
+    if (!error) {
+      const destination = await postAuthDestination(supabase, next);
+      return NextResponse.redirect(`${origin}${destination}`);
+    }
   }
 
   if (tokenHash && type) {
@@ -24,7 +42,10 @@ export async function GET(request: NextRequest) {
       token_hash: tokenHash,
       type: type as "email" | "email_change" | "recovery" | "invite" | "magiclink",
     });
-    if (!error) return NextResponse.redirect(`${origin}${next}`);
+    if (!error) {
+      const destination = await postAuthDestination(supabase, next);
+      return NextResponse.redirect(`${origin}${destination}`);
+    }
   }
 
   return NextResponse.redirect(`${origin}/login?error=link-expired`);
