@@ -24,10 +24,11 @@ Run the files in `supabase/migrations/` **in numeric order**:
 8. `0008_role_grants.sql` â€” explicit Data API grants for `service_role` (server) and RLS-limited public reads for `anon`/`authenticated`
 9. `0009_fix_ticket_random_source.sql` â€” makes ticket code/QR generation independent of where Supabase installs the `pgcrypto` extension schema
 10. `0010_fix_release_expired_reservations_lock.sql` â€” fixes the maintenance sweep SQL (`FOR UPDATE` cannot be combined with an aggregate), so expired reservations and past-grace installment plans are actually released
+11. `0011_fix_seat_reuse_after_release.sql` - lets seats released by expired, cancelled or fully refunded orders be booked again (removes the legacy unique constraints on attendee/ticket `seat_id`; live tickets stay unique per seat)
 
 ### Option A â€” SQL editor
 
-Open **Supabase â†’ SQL Editor** and either paste `supabase/setup.sql` (all migrations `0001`â€“`0009` combined for a fresh project) or paste one migration file at a time in numeric order. Do not skip or reorder files. The schema is written to be re-runnable where practical.
+Open **Supabase â†’ SQL Editor** and either paste `supabase/setup.sql` (all migrations `0001`â€“`0009` combined for a fresh project; currently through `0011`) or paste one migration file at a time in numeric order. Do not skip or reorder files. The schema is written to be re-runnable where practical.
 
 ### Option B â€” Supabase CLI
 

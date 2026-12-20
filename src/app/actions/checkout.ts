@@ -33,7 +33,7 @@ function friendlyOrderError(message: string): string {
     return "Check the attendee names, emails and phone numbers.";
   }
   if (message.includes("duplicate key")) {
-    return "That reference was just used. Please submit again.";
+    return "We could not hold those seats just now. Please submit again.";
   }
   return errorMessage(message);
 }

@@ -551,6 +551,58 @@ check(
   JSON.stringify({ sweep, planAfter, planSeats }),
 );
 
+// ── Released seats can be booked again ──────────────────────────────────
+const rebooked = await createOrder({
+  ref: "SMALL-4",
+  typeId: smallType.id,
+  plan: "full",
+  evtId: "00000000-0000-0000-0000-000000000099",
+});
+check("a seat freed by a cancelled plan can be booked again", Boolean(rebooked?.id));
+
+await recordPayment({ orderId: rebooked.id, reference: "PAY-SMALL-4", amount: 500_000 });
+const rebookPay = await applyPayment("PAY-SMALL-4", 500_000);
+check(
+  "the rebooked seat can be paid and issued a ticket",
+  rebookPay.status === "applied" && Number(rebookPay.tickets_issued) === 1,
+  JSON.stringify(rebookPay),
+);
+
+const refund = (
+  await one<{ r: Row }>("select public.record_refund($1,$2,$3::bigint,$4,$5) as r", [
+    rebooked.id,
+    userA,
+    500_000,
+    "REF-SMALL-4",
+    "test refund",
+  ])
+).r;
+const seatAfterRefund = await one<{ status: string }>(
+  `select s.status from public.seats s
+   join public.attendees a on a.seat_id = s.id
+   where a.order_id = $1`,
+  [rebooked.id],
+);
+check(
+  "a full refund releases the seat",
+  refund.status === "recorded" && seatAfterRefund.status === "available",
+  JSON.stringify({ refund, seatAfterRefund }),
+);
+
+const rebooked2 = await createOrder({
+  ref: "SMALL-5",
+  typeId: smallType.id,
+  plan: "full",
+  evtId: "00000000-0000-0000-0000-000000000099",
+});
+await recordPayment({ orderId: rebooked2.id, reference: "PAY-SMALL-5", amount: 500_000 });
+const rebookPay2 = await applyPayment("PAY-SMALL-5", 500_000);
+check(
+  "a refunded seat can be rebooked and issued a fresh ticket",
+  rebookPay2.status === "applied" && Number(rebookPay2.tickets_issued) === 1,
+  JSON.stringify(rebookPay2),
+);
+
 // ── Migrations are re-runnable ───────────────────────────────────────────
 try {
   for (const file of await loadMigrations()) {
