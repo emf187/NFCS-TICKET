@@ -58,7 +58,16 @@ export function LoginForm({
     });
     setBusy(false);
     if (authError) {
-      setError("We could not send the sign-in email. Wait a moment and try again.");
+      const rateLimited =
+        authError.status === 429 ||
+        authError.code === "over_email_send_rate_limit" ||
+        authError.code === "over_request_rate_limit" ||
+        /rate limit/i.test(authError.message);
+      setError(
+        rateLimited
+          ? "Too many sign-in emails have been requested for this site. Please wait a while and try again."
+          : "We could not send the sign-in email. Wait a moment and try again.",
+      );
       return;
     }
     setStep("code");
