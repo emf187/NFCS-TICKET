@@ -32,7 +32,9 @@ export function LoginForm({
   passwordEnabled?: boolean;
 }) {
   const router = useRouter();
-  const [method, setMethod] = useState<Method>("code");
+  // While password access is switched on, lead with it: email codes cannot
+  // reach every inbox until the sending domain is verified.
+  const [method, setMethod] = useState<Method>(passwordEnabled ? "password" : "code");
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
@@ -214,7 +216,7 @@ export function LoginForm({
         authError.code === "user_already_exists" ||
         /already|registered|exists/i.test(authError.message)
       ) {
-        setError("An account with this email already exists. Sign in with its password instead.");
+        setError("An account with this email already exists. Sign in with its password — or, if you haven’t set one yet, create an account with a different email.");
       } else if (authError.code === "weak_password" || /password/i.test(authError.message)) {
         setError("Use a stronger password with at least 8 characters.");
       } else {
@@ -431,6 +433,19 @@ export function LoginForm({
               Sign in with your email. We send a link and a one-time code — no password to
               remember.
             </p>
+            {passwordEnabled ? (
+              <p className="mt-4 border-l-2 border-blood bg-blood/10 px-3 py-2.5 text-xs leading-relaxed text-bone/80">
+                Email codes aren’t yet reaching every inbox. To try the site now,{" "}
+                <button
+                  type="button"
+                  onClick={() => switchMethod("password")}
+                  className="underline decoration-blood decoration-1 underline-offset-2 hover:text-bone"
+                >
+                  switch to Password
+                </button>{" "}
+                and create an account with any email.
+              </p>
+            ) : null}
             <div className="mt-6 space-y-4">
               <div>
                 <label htmlFor="email" className="field-label">
