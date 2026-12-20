@@ -63,7 +63,7 @@ In **Supabase â†’ Authentication â†’ URL Configuration**:
   - `https://your-domain.com/auth/callback`
   - `http://localhost:3000/auth/callback`
 
-In **Authentication â†’ Email Templates â†’ Magic Link**, include the six-digit token:
+In **Authentication â†’ Email Templates â†’ Magic Link**, include the one-time token:
 
 ```html
 <p>Your sign-in code is <strong>{{ .Token }}</strong></p>

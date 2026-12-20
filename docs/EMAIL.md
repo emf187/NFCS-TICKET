@@ -29,15 +29,15 @@ Emails include the event name, date/time and venue where the event is available.
 
 ## Supabase Auth email (magic link + OTP)
 
-Attendees sign in with a Supabase email link or a six-digit code. Configure **Authentication → Email Templates** in Supabase.
+Attendees sign in with a Supabase email link or a one-time code. Configure **Authentication → Email Templates** in Supabase.
 
-The code-entry screen requires the six-digit token in the email. Make sure the Magic Link template includes:
+The code-entry screen reads the one-time token from the email (Supabase currently issues 8 digits; the form accepts 6–10). Make sure the Magic Link template includes:
 
 ```html
 <p>Your code is {{ .Token }}</p>
 ```
 
-and the confirmation link uses `{{ .ConfirmationURL }}`. If the template only contains the link, the six-digit form cannot work.
+and the confirmation link uses `{{ .ConfirmationURL }}`. If the template only contains the link, the code form cannot work — users can still sign in by clicking the link.
 
 Set **Authentication → URL Configuration**:
 

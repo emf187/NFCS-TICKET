@@ -36,7 +36,7 @@ Expected:
 ## C. Authentication
 
 1. Request a sign-in code for a new email.
-2. Submit the six-digit code from the email.
+2. Submit the one-time code from the email.
 3. Repeat with the magic link.
 
 Expected:

@@ -53,7 +53,7 @@ export const loginSchema = z.object({
 });
 
 export const otpSchema = loginSchema.extend({
-  token: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code."),
+  token: z.string().trim().regex(/^\d{6,10}$/, "Enter the code from the email."),
 });
 
 export const profileSchema = z.object({

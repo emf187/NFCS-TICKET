@@ -74,8 +74,8 @@ export function LoginForm({
       setError("Sign-in is not configured yet.");
       return;
     }
-    if (!/^\d{6}$/.test(code.trim())) {
-      setError("Enter the 6-digit code from the email.");
+    if (!/^\d{6,10}$/.test(code.trim())) {
+      setError("Enter the code from the email.");
       return;
     }
     setBusy(true);
@@ -118,7 +118,7 @@ export function LoginForm({
         {step === "email" ? (
           <form onSubmit={sendCode} className="mt-7" noValidate>
             <p className="text-sm leading-relaxed text-bone/55">
-              Sign in with your email. We send a link and a six-digit code — no password to
+              Sign in with your email. We send a link and a one-time code — no password to
               remember.
             </p>
             <div className="mt-6 space-y-4">
@@ -199,26 +199,26 @@ export function LoginForm({
         ) : (
           <form onSubmit={verifyCode} className="mt-7" noValidate>
             <p className="text-sm leading-relaxed text-bone/55">
-              We sent a link and a six-digit code to{" "}
+              We sent a link and a one-time code to{" "}
               <span className="text-bone">{email.trim().toLowerCase()}</span>. Open the link, or
               enter the code here.
             </p>
             <div className="mt-6">
               <label htmlFor="code" className="field-label">
-                Six-digit code
+                Sign-in code
               </label>
               <input
                 ref={codeRef}
                 id="code"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                pattern="\d{6}"
-                maxLength={6}
+                pattern="\d{6,10}"
+                maxLength={10}
                 required
                 value={code}
-                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                placeholder="000000"
-                className="field text-center font-mono text-2xl tracking-[0.5em]"
+                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 10))}
+                placeholder="00000000"
+                className="field text-center font-mono text-2xl tracking-[0.4em]"
               />
             </div>
 
