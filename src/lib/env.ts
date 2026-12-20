@@ -20,7 +20,6 @@ export const env = {
   adminEmail: trim(process.env.ADMIN_EMAIL),
   cronSecret: trim(process.env.CRON_SECRET),
   stagingCode: trim(process.env.STAGING_ACCESS_CODE),
-  passwordAuthEnabled: trim(process.env.AUTH_PASSWORD_ENABLED).toLowerCase() === "true",
   eventSlug: trim(process.env.NEXT_PUBLIC_EVENT_SLUG) || "art-fiesta-at-10",
 };
 

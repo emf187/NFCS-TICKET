@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/login-form";
 import { safeNextPath } from "@/lib/auth";
 import { mergeContent } from "@/lib/content";
-import { env } from "@/lib/env";
 import { getEventRecord } from "@/lib/event";
 import { getSessionUser } from "@/lib/supabase/server";
 
@@ -47,7 +46,6 @@ export default async function LoginPage({
           next={next}
           initialError={params.error ? errors[params.error] : undefined}
           contactEmail={content.contact.email}
-          passwordEnabled={env.passwordAuthEnabled}
         />
       </div>
     </div>

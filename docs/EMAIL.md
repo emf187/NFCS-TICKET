@@ -46,20 +46,6 @@ Set **Authentication → URL Configuration**:
 
 The app exchanges the Supabase code at `/auth/callback`.
 
-## Temporary password sign-in (while email delivery is limited)
-
-Resend only delivers to the account owner until a sending domain is verified. To let other email addresses try the site in the meantime, set:
-
-```env
-AUTH_PASSWORD_ENABLED=true
-```
-
-The sign-in page then shows an **Email code / Password** switch and opens on **Password**: testers can create an account with any email and a password, or sign in with it later. The **Email code** tab stays available (with a note that codes are not reaching every inbox yet) for the owner address that Resend can already deliver to.
-
-- This relies on **Confirm email** being off in Supabase (**Authentication → Sign In / Providers → Email → Confirm email**, or `mailer_autoconfirm = true` via the Management API) so new password accounts receive a session immediately.
-- Password accounts are created with the public anon key (`supabase.auth.signUp`) and `signInWithPassword`; no service-role key is used in the browser.
-- Once the custom sending domain is verified and email codes reach every inbox, set `AUTH_PASSWORD_ENABLED=false` (or remove it), redeploy, and turn **Confirm email** back on so the email-code flow is the only way in.
-
 ## Deliverability
 
 - Use a domain you control; do not send from a free mailbox.
