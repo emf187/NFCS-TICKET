@@ -90,7 +90,7 @@ export default async function AdminOverviewPage() {
     );
   }
 
-  const [{ data: event }, metricsResult, ordersResult] = await Promise.all([
+  const [{ data: event }, metricsResult, ordersResult, doorStatsResult] = await Promise.all([
     admin.from("events").select("*").eq("slug", process.env.NEXT_PUBLIC_EVENT_SLUG || "art-fiesta-at-10").maybeSingle(),
     admin.rpc("admin_dashboard_metrics"),
     admin
@@ -99,7 +99,10 @@ export default async function AdminOverviewPage() {
       .order("created_at", { ascending: false })
       .limit(7)
       .returns<OrderRecord[]>(),
+    admin.rpc("event_door_stats", { p_event_id: null }),
   ]);
+
+  const doorStats = doorStatsResult.data as { seatsLeft?: number } | null;
 
   const metrics: Metrics = { ...EMPTY, ...((metricsResult.data as Partial<Metrics> | null) ?? {}) };
   const recent = ordersResult.data ?? [];
@@ -137,7 +140,7 @@ export default async function AdminOverviewPage() {
     {
       label: "Passes issued",
       value: String(metrics.tickets_issued),
-      note: `${metrics.tickets_checked_in} admitted so far`,
+      note: `${metrics.tickets_checked_in} admitted · ${doorStats?.seatsLeft ?? "—"} seats left`,
       icon: TicketIcon,
     },
     {

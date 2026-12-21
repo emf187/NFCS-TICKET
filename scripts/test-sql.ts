@@ -479,6 +479,37 @@ check(
   JSON.stringify(metrics),
 );
 
+// ── Door verification outside the event window + live seats-left stats ───
+const instTicket = await one<{ ticket_code: string; seat_code: string }>(
+  `select t.ticket_code, s.code as seat_code
+   from public.tickets t
+   join public.seats s on s.id = t.seat_id
+   where t.order_id = $1`,
+  [regInst.id],
+);
+const statsBefore = (await one<{ s: Row }>("select public.event_door_stats($1) as s", [eventId])).s;
+const scanNoForce = (
+  await one<{ r: Row }>("select public.check_in_ticket($1,$2,false) as r", [
+    instTicket.ticket_code,
+    userB,
+  ])
+).r;
+const statsAfter = (await one<{ s: Row }>("select public.event_door_stats($1) as s", [eventId])).s;
+check(
+  "scanner admits a valid pass at any time without a force flag",
+  scanNoForce.result === "valid" && scanNoForce.seatNumber === instTicket.seat_code,
+  JSON.stringify(scanNoForce),
+);
+check(
+  "door stats confirm the admission and reduce seats left on the event",
+  Number(statsAfter.admitted) === Number(statsBefore.admitted) + 1 &&
+    Number(statsAfter.seatsLeft) === Number(statsBefore.seatsLeft) - 1 &&
+    Number(statsAfter.admitted) === 2 &&
+    Number(statsAfter.capacity) === 500 &&
+    Number(statsAfter.ticketsAdmitted) === 2,
+  JSON.stringify({ statsBefore, statsAfter }),
+);
+
 // ── Shared house limit / last seats ──────────────────────────────────────
 await db.exec(`
   insert into public.events

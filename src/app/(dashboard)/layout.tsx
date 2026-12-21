@@ -13,13 +13,18 @@ export const metadata: Metadata = {
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getAuthSession().catch(() => null);
+  const isStaff = session?.profile.role === "staff";
 
   return (
     <div className="min-h-[100svh] bg-ink">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-ink/95 backdrop-blur">
         <div className="page-shell flex h-16 items-center justify-between gap-4">
-          <Link href="/admin" className="group flex items-center gap-2.5">
-            <BrandLockup size="sm" subline="Control room · Tenth edition" priority />
+          <Link href={isStaff ? "/scan" : "/admin"} className="group flex items-center gap-2.5">
+            <BrandLockup
+              size="sm"
+              subline={isStaff ? "Door control · Tenth edition" : "Control room · Tenth edition"}
+              priority
+            />
           </Link>
 
           <div className="flex items-center gap-3">
@@ -53,14 +58,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </div>
         </div>
         <div className="page-shell">
-          <AdminNav />
+          <AdminNav role={session?.profile.role} />
         </div>
       </header>
 
       <main className="page-shell py-8 sm:py-10">{children}</main>
 
       <footer className="page-shell flex flex-col gap-2 border-t border-white/10 py-5 font-mono text-[8px] uppercase tracking-[0.16em] text-ash sm:flex-row sm:items-center sm:justify-between">
-        <span>ART FIESTA AT 10 · Ticketing control room</span>
+        <span>
+          {isStaff ? "ART FIESTA AT 10 · Door verification" : "ART FIESTA AT 10 · Ticketing control room"}
+        </span>
         <span className="text-blood">All actions are audited</span>
       </footer>
     </div>

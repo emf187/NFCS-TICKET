@@ -51,6 +51,7 @@ export async function updateSession(request: NextRequest) {
       .eq("id", user.id)
       .maybeSingle<{ role: string }>();
     if (profile?.role === "admin") redirectUrl.pathname = "/admin";
+    else if (profile?.role === "staff") redirectUrl.pathname = "/scan";
     return NextResponse.redirect(redirectUrl);
   }
 

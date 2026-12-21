@@ -14,7 +14,9 @@ async function postAuthDestination(supabase: SupabaseClient, next: string): Prom
     .select("role")
     .eq("id", user.id)
     .maybeSingle<{ role: string }>();
-  return profile?.role === "admin" ? "/admin" : next;
+  if (profile?.role === "admin") return "/admin";
+  if (profile?.role === "staff") return "/scan";
+  return next;
 }
 
 export async function GET(request: NextRequest) {

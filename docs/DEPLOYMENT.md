@@ -25,6 +25,7 @@ Run the files in `supabase/migrations/` **in numeric order**:
 9. `0009_fix_ticket_random_source.sql` â€” makes ticket code/QR generation independent of where Supabase installs the `pgcrypto` extension schema
 10. `0010_fix_release_expired_reservations_lock.sql` â€” fixes the maintenance sweep SQL (`FOR UPDATE` cannot be combined with an aggregate), so expired reservations and past-grace installment plans are actually released
 11. `0011_fix_seat_reuse_after_release.sql` - lets seats released by expired, cancelled or fully refunded orders be booked again (removes the legacy unique constraints on attendee/ticket `seat_id`; live tickets stay unique per seat)
+12. `0012_door_verification_stats.sql` - opens the door scanner check-in at any time and adds `event_door_stats()` for the live seats-left / admitted house count
 
 ### Option A â€” SQL editor
 

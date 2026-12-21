@@ -1,6 +1,6 @@
 # Admin guide
 
-Sign in with an account whose `profiles.role` is `admin`. Staff accounts can open `/scan` but cannot enter `/admin`.
+Sign in with an account whose `profiles.role` is `admin`. Staff accounts (ushers) can sign in with a one-time email code and are taken straight to `/scan`; they cannot enter `/admin`.
 
 ## Overview
 
@@ -117,14 +117,26 @@ Amounts are always verified server-side. Manual payment amounts cannot exceed th
 - Seat numbers use `AF10-001` style codes; ticket codes use `AF10-XXXX-XXXX`. They are separate identifiers.
 - The door scanner at `/scan` validates the ticket against the backend, shows attendee/seat/category, marks valid tickets checked in, and rejects duplicate or void passes. Manual code lookup is available.
 
+## Ushers (door verification accounts)
+
+**Admin → Ushers** manages up to **4 usher accounts** — the people who scan passes at the gate.
+
+- Add an usher with their full name and Gmail address. The account is created confirmed and given the `staff` role; no password is set or shared.
+- The usher opens `/login`, enters that Gmail address, receives an 8-digit one-time code in their inbox, and is taken straight to the door scanner (`/scan`). If they open `/scan` while signed out, they are asked to sign in and then returned to the scanner.
+- Ushers see only the door scanner. Orders, revenue, settings, categories and this page stay admin-only.
+- **Revoke** removes scanner access immediately (the account stays as a normal attendee account). The 4-account cap is enforced server-side.
+- Admins and staff can both scan; admins also keep access to the full control room.
+
 ## Door scanner
 
 Open `/scan` on a phone or tablet. Sign in as `staff` or `admin`.
 
-- Scan a QR code with the camera, or type the ticket code.
-- A valid first scan admits the ticket and records the staff member and time.
-- A second scan is rejected as already checked in.
+- Scan a QR code with the camera, or type the ticket code. The camera stays live between guests — it pauses briefly after each result and ignores the same pass for a few seconds so the usher can read the outcome.
+- A valid first scan admits the ticket, **confirms the seat number** (and category/pass code), and records the staff member and time in `check_ins`, `audit_logs` and the ticket row.
+- The **House count** panel at the top of the scanner is read live from the database: **Seats left** (`capacity - admitted`), **Admitted**, and **still on sale**. Every scan returns the refreshed count in the same response, and the panel also refreshes every 20 seconds and when the phone returns to the tab.
+- A second scan is rejected as already checked in and shows the seat that is already admitted — never admitted twice.
 - Revoked, refunded or unpaid tickets are rejected.
+- Scans are accepted at any time (there is no event-day-only window), so the gate team can run dry runs before the event.
 - Recent scans stay on screen for quick reconciliation.
 
 The scanner needs camera permission and HTTPS in production.

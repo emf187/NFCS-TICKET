@@ -61,6 +61,22 @@ export const profileSchema = z.object({
   phone: z.string().trim().min(7, "Enter a valid phone number.").max(30),
 });
 
+export const usherSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Enter the usher's full name.")
+    .max(120, "Name is too long."),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Enter a valid email address.")
+    .max(254, "Email address is too long."),
+});
+
+export type UsherInput = z.infer<typeof usherSchema>;
+
 export const checkInSchema = z.object({
   code: z.string().trim().min(3, "Enter a ticket code.").max(200),
   force: z.boolean().optional().default(false),

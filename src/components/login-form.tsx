@@ -106,6 +106,7 @@ export function LoginForm({
         .eq("id", authData.user.id)
         .maybeSingle<{ role: string }>();
       if (profile?.role === "admin") destination = "/admin";
+      else if (profile?.role === "staff") destination = "/scan";
     }
     setBusy(false);
     router.replace(destination);

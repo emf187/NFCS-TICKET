@@ -85,10 +85,13 @@ export function safeNextPath(value: string | null | undefined, fallback = "/acco
 
 /**
  * Where a signed-in user should land. Admins go straight to the control room
- * after the default sign-in, unless a deeper page was explicitly requested.
+ * and ushers straight to the door scanner after the default sign-in, unless a
+ * deeper page was explicitly requested.
  */
 export async function postSignInPath(next: string): Promise<string> {
   if (next !== "/account") return next;
   const session = await getAuthSession().catch(() => null);
-  return session?.profile.role === "admin" ? "/admin" : next;
+  if (session?.profile.role === "admin") return "/admin";
+  if (session?.profile.role === "staff") return "/scan";
+  return next;
 }

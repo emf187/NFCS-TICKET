@@ -393,6 +393,20 @@ export interface TicketPass {
   seatNumber: string;
 }
 
+export interface DoorStats {
+  eventId: string | null;
+  eventName?: string | null;
+  capacity: number;
+  admitted: number;
+  ticketsAdmitted: number;
+  passesAdmitted?: number;
+  ticketsIssued: number;
+  seatsLeft: number;
+  seatsAvailable: number;
+  seatsSold: number;
+  seatsReserved: number;
+}
+
 export interface CheckInTicket {
   result:
     | "valid"
@@ -410,4 +424,5 @@ export interface CheckInTicket {
   checkedInBy?: string;
   eventName?: string;
   eventDate?: string;
+  stats?: DoorStats | null;
 }

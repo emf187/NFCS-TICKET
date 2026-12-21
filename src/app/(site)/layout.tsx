@@ -26,6 +26,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <SiteHeader
         signedIn={Boolean(session)}
         isAdmin={session?.profile.role === "admin"}
+        isStaff={session?.profile.role === "staff"}
         eventLabel={eventLabel}
       />
       <main id="main">{children}</main>

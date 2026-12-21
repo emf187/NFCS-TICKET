@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { DoorScanner } from "@/components/door-scanner";
 import { requireStaff } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { DoorStats } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "Door scanner",
@@ -9,6 +11,13 @@ export const metadata: Metadata = {
 
 export default async function ScanPage() {
   const session = await requireStaff("/scan");
+
+  let initialStats: DoorStats | null = null;
+  const admin = createAdminClient();
+  if (admin) {
+    const { data } = await admin.rpc("event_door_stats", { p_event_id: null });
+    initialStats = (data as DoorStats | null) ?? null;
+  }
 
   return (
     <div>
@@ -21,8 +30,8 @@ export default async function ScanPage() {
             DOOR SCANNER.
           </h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-bone/50">
-            Scan the QR code or type the pass code. A valid first scan admits one person; a repeat
-            scan is flagged.
+            Scan the QR code or type the pass code. A valid first scan admits one person and
+            confirms their seat number — a repeat scan is flagged, never admitted twice.
           </p>
         </div>
         <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-ash">
@@ -31,7 +40,7 @@ export default async function ScanPage() {
       </header>
 
       <div className="mt-7">
-        <DoorScanner />
+        <DoorScanner initialStats={initialStats} />
       </div>
     </div>
   );

@@ -10,21 +10,26 @@ import {
   ScanLine,
   Settings,
   Ticket,
+  UserCheck,
   Users,
 } from "lucide-react";
 
-const links = [
+const adminLinks = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/admin/orders", label: "Orders", icon: Users },
   { href: "/admin/claims", label: "Payment claims", icon: QrCode },
   { href: "/admin/tickets", label: "Categories", icon: Ticket },
   { href: "/admin/content", label: "Site content", icon: FileText },
+  { href: "/admin/ushers", label: "Ushers", icon: UserCheck },
   { href: "/admin/settings", label: "Settings", icon: Settings },
   { href: "/scan", label: "Door scanner", icon: ScanLine },
 ];
 
-export function AdminNav() {
+const staffLinks = [{ href: "/scan", label: "Door scanner", icon: ScanLine, exact: true }];
+
+export function AdminNav({ role }: { role?: string | null }) {
   const pathname = usePathname();
+  const links = role === "staff" ? staffLinks : adminLinks;
 
   return (
     <nav
