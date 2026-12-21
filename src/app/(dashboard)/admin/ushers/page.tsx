@@ -22,33 +22,37 @@ export default async function AdminUshersPage() {
     );
   }
 
-  const { data: staff } = await admin
-    .from("profiles")
-    .select("id, email, full_name, created_at")
-    .eq("role", "staff")
-    .order("created_at", { ascending: true })
-    .returns<{ id: string; email: string; full_name: string; created_at: string }[]>();
+  const [{ data: staff }, usersResult] = await Promise.all([
+    admin
+      .from("profiles")
+      .select("id, email, full_name, created_at")
+      .eq("role", "staff")
+      .order("created_at", { ascending: true })
+      .returns<{ id: string; email: string; full_name: string; created_at: string }[]>(),
+    admin.auth.admin.listUsers({ page: 1, perPage: 1000 }).catch(() => null),
+  ]);
 
-  const ushers: UsherRow[] = [];
-  for (const person of staff ?? []) {
-    let lastSignInAt: string | null = null;
-    let confirmed = false;
-    try {
-      const { data } = await admin.auth.admin.getUserById(person.id);
-      lastSignInAt = data.user?.last_sign_in_at ?? null;
-      confirmed = Boolean(data.user?.email_confirmed_at || data.user?.confirmed_at);
-    } catch {
-      // The auth lookup is informational only; keep the staff row visible.
-    }
-    ushers.push({
+  const authUsers = new Map(
+    (usersResult?.data?.users ?? []).map((user) => [
+      user.id,
+      {
+        lastSignInAt: user.last_sign_in_at ?? null,
+        confirmed: Boolean(user.email_confirmed_at || user.confirmed_at),
+      },
+    ]),
+  );
+
+  const ushers: UsherRow[] = (staff ?? []).map((person) => {
+    const account = authUsers.get(person.id);
+    return {
       id: person.id,
       email: person.email,
       fullName: person.full_name ?? "",
       createdAt: person.created_at,
-      lastSignInAt,
-      confirmed,
-    });
-  }
+      lastSignInAt: account?.lastSignInAt ?? null,
+      confirmed: account?.confirmed ?? false,
+    };
+  });
 
   return (
     <div>
