@@ -178,6 +178,7 @@ export function ArchiveGrid({ items }: { items: ArchiveItem[] }) {
                     className={`relative overflow-hidden bg-coal ${ratio ? "" : RATIOS[index % RATIOS.length]}`}
                     style={ratio ? { aspectRatio: ratio } : undefined}
                   >
+                    <div aria-hidden className="archive-shimmer pointer-events-none absolute inset-0" />
                     <Image
                       src={item.imageUrl}
                       alt={item.caption || item.title}
@@ -227,6 +228,7 @@ export function ArchiveGrid({ items }: { items: ArchiveItem[] }) {
                       className="relative max-h-[520px] w-full overflow-hidden bg-coal"
                       style={{ aspectRatio: ratio ?? "16 / 9" }}
                     >
+                      <div aria-hidden className="archive-shimmer pointer-events-none absolute inset-0" />
                       <Image
                         src={item.imageUrl}
                         alt={item.caption || item.title}

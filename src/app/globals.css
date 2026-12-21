@@ -414,3 +414,24 @@
   55% { transform: scaleY(1); transform-origin: bottom; }
   100% { transform: scaleY(0); transform-origin: bottom; }
 }
+
+/* Placeholder shimmer shown behind archive media while the image streams in. */
+.archive-shimmer {
+  background: linear-gradient(
+    110deg,
+    rgba(245, 241, 241, 0.015) 20%,
+    rgba(245, 241, 241, 0.075) 42%,
+    rgba(245, 241, 241, 0.015) 64%
+  );
+  background-size: 220% 100%;
+  animation: archive-shimmer 1.8s linear infinite;
+}
+
+@keyframes archive-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .archive-shimmer { animation: none; }
+}

@@ -297,9 +297,11 @@ export function UsherManager({
           </ol>
           <p className="mt-4 flex items-start gap-2 border-t border-white/10 pt-4 text-[11px] leading-relaxed text-ash">
             <LogIn className="mt-px h-3.5 w-3.5 shrink-0 text-blood" aria-hidden />
-            A usher who is not signed in can also open{" "}
-            <span className="whitespace-nowrap text-bone/80">/scan</span> directly — they will be
-            asked to sign in and then returned to the scanner.
+            <span>
+              A usher who is not signed in can also open{" "}
+              <span className="whitespace-nowrap text-bone/80">/scan</span> directly — they will be
+              asked to sign in and then returned to the scanner.
+            </span>
           </p>
           <p className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-ash">
             <Mail className="mt-px h-3.5 w-3.5 shrink-0 text-blood" aria-hidden />
