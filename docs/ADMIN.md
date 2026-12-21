@@ -119,12 +119,12 @@ Amounts are always verified server-side. Manual payment amounts cannot exceed th
 
 ## Ushers (door verification accounts)
 
-**Admin → Ushers** manages up to **4 usher accounts** — the people who scan passes at the gate.
+**Admin → Ushers** manages up to **8 usher accounts** — the people who scan passes at the gate.
 
 - Add an usher with their full name and Gmail address. The account is created confirmed and given the `staff` role; no password is set or shared.
 - The usher opens `/login`, enters that Gmail address, receives an 8-digit one-time code in their inbox, and is taken straight to the door scanner (`/scan`). If they open `/scan` while signed out, they are asked to sign in and then returned to the scanner.
 - Ushers see only the door scanner. Orders, revenue, settings, categories and this page stay admin-only.
-- **Revoke** removes scanner access immediately (the account stays as a normal attendee account). The 4-account cap is enforced server-side.
+- **Revoke** removes scanner access immediately (the account stays as a normal attendee account). The 8-account cap is enforced server-side.
 - Admins and staff can both scan; admins also keep access to the full control room.
 
 ## Door scanner

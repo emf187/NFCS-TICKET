@@ -1,5 +1,5 @@
 /** Maximum number of usher (door scanner) accounts an admin can grant. */
-export const USHER_LIMIT = 4;
+export const USHER_LIMIT = 8;
 
 export interface UsherRow {
   id: string;
