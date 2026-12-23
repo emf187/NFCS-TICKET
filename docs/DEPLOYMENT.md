@@ -26,6 +26,7 @@ Run the files in `supabase/migrations/` **in numeric order**:
 10. `0010_fix_release_expired_reservations_lock.sql` â€” fixes the maintenance sweep SQL (`FOR UPDATE` cannot be combined with an aggregate), so expired reservations and past-grace installment plans are actually released
 11. `0011_fix_seat_reuse_after_release.sql` - lets seats released by expired, cancelled or fully refunded orders be booked again (removes the legacy unique constraints on attendee/ticket `seat_id`; live tickets stay unique per seat)
 12. `0012_door_verification_stats.sql` - opens the door scanner check-in at any time and adds `event_door_stats()` for the live seats-left / admitted house count
+13. `0013_event_time_venue.sql` - moves the seeded event to the 1:00 pm start and clears the venue/address so the site says "to be announced" until confirmed
 
 ### Option A â€” SQL editor
 
@@ -54,7 +55,7 @@ Migration `0007` seeds the two real categories: **Regular** (`â‚¦5,000` full
 
 The site content ships with the organiserâ€™s contact details (`nag.fupre@gmail.com`, Instagram `@nfcsartgroup_fupre`) editable under **Admin â†’ Site content â†’ Contact**. The older `/claim` payment-window flow remains available only if an administrator deliberately adds a legacy external window link.
 
-The seed also pre-fills the confirmed venue: **FUPRE Auditorium**, Federal University of Petroleum Resources, Effurun, **Warri, Delta State**. Change it in **Admin â†’ Settings â†’ Time & place** if the plan moves. Clearing the venue or address is safe: the public site then says â€œto be announcedâ€ rather than inventing a place.
+The seed leaves the venue and street address blank and starts the event at **1:00 pm WAT** — the public site, passes and emails say “Venue to be announced” / “Address to be announced” rather than inventing a place. Set the venue, address and start time in **Admin → Settings → Time & place** when confirmed.
 
 ## 3. Auth configuration
 

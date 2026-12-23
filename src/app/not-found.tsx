@@ -39,7 +39,7 @@ export default function NotFound() {
             Back to the site <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
           </Link>
           <Link href="/#tickets" className="btn-ghost">
-            <Ticket className="h-3.5 w-3.5" aria-hidden /> Claim your place
+            <Ticket className="h-3.5 w-3.5" aria-hidden /> Claim your ticket
           </Link>
         </div>
       </section>

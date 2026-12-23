@@ -27,7 +27,7 @@ Expected:
 Expected:
 
 - One event row exists at `/art-fiesta-at-10`.
-- `venue` is `FUPRE Auditorium`, `city` is `Warri, Delta State`, and the address is the FUPRE campus in Effurun.
+- `venue` and `address` are blank (shown as “Venue to be announced” / “Address to be announced”), `city` is `Warri, Delta State`, and the event starts at 1:00 pm WAT on 22 May 2027.
 - `capacity` is 500 and 500 seat rows exist.
 - No ticket categories exist.
 - All listed RPCs exist.

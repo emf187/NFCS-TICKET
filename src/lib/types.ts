@@ -108,6 +108,18 @@ export interface ExperienceItem {
   imageAlt: string;
 }
 
+export interface ScheduleItem {
+  id: string;
+  /** Optional start time, e.g. "1:00 pm". Blank renders as "Time to be announced". */
+  time: string;
+  title: string;
+  /** Short label such as "Dance", "Theatre" or "The Main Play". */
+  tag: string;
+  description: string;
+  posterUrl: string;
+  posterAlt: string;
+}
+
 export interface ArchiveItem {
   id: string;
   imageUrl: string;
@@ -175,6 +187,14 @@ export interface SiteContent {
     accent: string;
     intro: string;
     items: ExperienceItem[];
+  };
+  schedule: {
+    eyebrow: string;
+    title: string;
+    accent: string;
+    intro: string;
+    note: string;
+    items: ScheduleItem[];
   };
   archive: {
     eyebrow: string;

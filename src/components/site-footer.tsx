@@ -32,11 +32,11 @@ export function SiteFooter({
           <div>
             <p className="eyebrow text-blood">The tenth edition</p>
             <p className="mt-4 max-w-xl font-serif text-[clamp(1.6rem,3vw,2.4rem)] leading-[1.1] text-bone">
-              One night. Five hundred seats. A decade of work in the room.
+              One stage. Five hundred seats. A decade of work in the room.
             </p>
           </div>
           <Link href="/#tickets" className="btn-primary shrink-0">
-            Take your seat <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+            Claim your ticket <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
           </Link>
         </div>
 
@@ -75,6 +75,7 @@ export function SiteFooter({
                 ["Where & when", "/#details"],
                 ["OFUGAGA", "/#ofugaga"],
                 ["The night", "/#night"],
+                ["Event schedule", "/#schedule"],
                 ["The archive", "/#archive"],
                 ["First look", "/#trailer"],
                 ["Tickets", "/#tickets"],

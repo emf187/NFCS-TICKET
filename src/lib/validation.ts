@@ -214,6 +214,26 @@ export const contentSchema = z.object({
       )
       .max(6),
   }),
+  schedule: z.object({
+    eyebrow: z.string().max(120),
+    title: z.string().max(200),
+    accent: z.string().max(80),
+    intro: z.string().max(500),
+    note: z.string().max(400),
+    items: z
+      .array(
+        z.object({
+          id: z.string().min(1).max(80),
+          time: z.string().trim().max(40),
+          title: z.string().trim().min(1, "Give the schedule item a title.").max(100),
+          tag: z.string().trim().max(60),
+          description: z.string().trim().max(500),
+          posterUrl: z.string().min(1, "Upload a poster for the schedule item.").max(1000),
+          posterAlt: z.string().trim().max(300),
+        }),
+      )
+      .max(20),
+  }),
   archive: z.object({
     eyebrow: z.string().max(120),
     title: z.string().max(200),

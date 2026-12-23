@@ -16,13 +16,14 @@ import {
 } from "lucide-react";
 import { MediaField } from "@/components/media-field";
 import { saveContentAction } from "@/app/actions/admin";
-import type { ArchiveItem, ExperienceItem, HeroSlide, SiteContent } from "@/lib/types";
+import type { ArchiveItem, ExperienceItem, HeroSlide, ScheduleItem, SiteContent } from "@/lib/types";
 
 const TABS = [
   { key: "hero", label: "Hero", preview: "/" },
-  { key: "feature", label: "Main play", preview: "/#feature" },
-  { key: "about", label: "The invitation", preview: "/#about" },
-  { key: "experience", label: "The night", preview: "/#experience" },
+  { key: "feature", label: "Main play", preview: "/#ofugaga" },
+  { key: "about", label: "The invitation", preview: "/#invitation" },
+  { key: "experience", label: "The night", preview: "/#night" },
+  { key: "schedule", label: "Event schedule", preview: "/#schedule" },
   { key: "archive", label: "Archive", preview: "/#archive" },
   { key: "trailer", label: "Trailer", preview: "/#trailer" },
   { key: "tickets", label: "Admissions", preview: "/#tickets" },
@@ -328,6 +329,53 @@ export function ContentEditor({ initialContent }: { initialContent: SiteContent 
     }));
   }
 
+  function updateScheduleItem(id: string, value: Partial<ScheduleItem>) {
+    setContent((current) => ({
+      ...current,
+      schedule: {
+        ...current.schedule,
+        items: current.schedule.items.map((item) =>
+          item.id === id ? { ...item, ...value } : item,
+        ),
+      },
+    }));
+  }
+
+  function addScheduleItem() {
+    setContent((current) => ({
+      ...current,
+      schedule: {
+        ...current.schedule,
+        items: [
+          ...current.schedule.items,
+          {
+            id: typeof crypto !== "undefined" ? crypto.randomUUID() : `schedule-${Date.now()}`,
+            time: "",
+            title: "",
+            tag: "",
+            description: "",
+            posterUrl: "",
+            posterAlt: "",
+          },
+        ],
+      },
+    }));
+  }
+
+  function moveScheduleItem(index: number, direction: -1 | 1) {
+    setContent((current) => {
+      const items = [...current.schedule.items];
+      const target = index + direction;
+      if (target < 0 || target >= items.length) return current;
+      const moving = items[index];
+      const displaced = items[target];
+      if (!moving || !displaced) return current;
+      items[index] = displaced;
+      items[target] = moving;
+      return { ...current, schedule: { ...current.schedule, items } };
+    });
+  }
+
   async function save() {
     setError("");
     setNotice("");
@@ -343,6 +391,16 @@ export function ContentEditor({ initialContent }: { initialContent: SiteContent 
     if (badExperience !== -1) {
       setTab("experience");
       setError(`Complete act ${badExperience + 1}: it needs an act label, a title and an image.`);
+      return;
+    }
+    const badSchedule = content.schedule.items.findIndex(
+      (item) => !item.title.trim() || !item.posterUrl.trim(),
+    );
+    if (badSchedule !== -1) {
+      setTab("schedule");
+      setError(
+        `Complete schedule item ${badSchedule + 1}: it needs a title and a poster image.`,
+      );
       return;
     }
     const badSlide = content.hero.slides.findIndex((slide) => !slide.imageUrl.trim());
@@ -1011,6 +1069,172 @@ export function ContentEditor({ initialContent }: { initialContent: SiteContent 
                 className="inline-flex items-center gap-2 border border-dashed border-white/20 px-4 py-3 font-mono text-[9px] uppercase tracking-[0.16em] text-bone/70 transition-colors hover:border-blood hover:text-bone"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden /> Add an act
+              </button>
+            ) : null}
+          </>
+        ) : null}
+
+        {tab === "schedule" ? (
+          <>
+            <Card
+              title="Event schedule"
+              hint="This running order appears in the Event Schedule section of the homepage and in every official ticket email, in this order. Add an optional time once confirmed; blank times show as 'Time to be announced'."
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  id="schedule-eyebrow"
+                  label="Eyebrow"
+                  value={content.schedule.eyebrow}
+                  maxLength={120}
+                  onChange={(value) => patch("schedule", { eyebrow: value })}
+                />
+                <Field
+                  id="schedule-accent"
+                  label="Accent phrase"
+                  value={content.schedule.accent}
+                  maxLength={80}
+                  onChange={(value) => patch("schedule", { accent: value })}
+                />
+                <div className="sm:col-span-2">
+                  <Field
+                    id="schedule-title"
+                    label="Title"
+                    value={content.schedule.title}
+                    rows={3}
+                    maxLength={200}
+                    onChange={(value) => patch("schedule", { title: value })}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Field
+                    id="schedule-intro"
+                    label="Introduction"
+                    value={content.schedule.intro}
+                    rows={3}
+                    maxLength={500}
+                    onChange={(value) => patch("schedule", { intro: value })}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Field
+                    id="schedule-note"
+                    label="Note"
+                    value={content.schedule.note}
+                    rows={2}
+                    maxLength={400}
+                    hint="Shown under the intro on the homepage and at the bottom of the email schedule."
+                    onChange={(value) => patch("schedule", { note: value })}
+                  />
+                </div>
+              </div>
+            </Card>
+
+            {content.schedule.items.map((item, index) => (
+              <section key={item.id} className="border border-white/12 bg-coal/25 p-5 sm:p-6">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-mono text-[10px] uppercase tracking-[0.22em] text-blood">
+                    Item {String(index + 1).padStart(2, "0")}
+                  </h2>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => moveScheduleItem(index, -1)}
+                      disabled={index === 0}
+                      aria-label="Move earlier"
+                      className="inline-flex h-7 w-7 items-center justify-center border border-white/12 text-ash transition-colors hover:border-blood hover:text-bone disabled:opacity-30"
+                    >
+                      <ArrowUp className="h-3 w-3" aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveScheduleItem(index, 1)}
+                      disabled={index === content.schedule.items.length - 1}
+                      aria-label="Move later"
+                      className="inline-flex h-7 w-7 items-center justify-center border border-white/12 text-ash transition-colors hover:border-blood hover:text-bone disabled:opacity-30"
+                    >
+                      <ArrowDown className="h-3 w-3" aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        patch("schedule", {
+                          items: content.schedule.items.filter((entry) => entry.id !== item.id),
+                        })
+                      }
+                      aria-label="Remove schedule item"
+                      className="inline-flex h-7 w-7 items-center justify-center border border-white/12 text-ash transition-colors hover:border-blood hover:text-blood"
+                    >
+                      <Trash2 className="h-3 w-3" aria-hidden />
+                    </button>
+                  </div>
+                </div>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <Field
+                      id={`schedule-item-title-${item.id}`}
+                      label="Title"
+                      value={item.title}
+                      maxLength={100}
+                      placeholder="Poetry Performance"
+                      onChange={(value) => updateScheduleItem(item.id, { title: value })}
+                    />
+                  </div>
+                  <Field
+                    id={`schedule-item-tag-${item.id}`}
+                    label="Tag"
+                    value={item.tag}
+                    maxLength={60}
+                    placeholder="Dance"
+                    onChange={(value) => updateScheduleItem(item.id, { tag: value })}
+                  />
+                  <Field
+                    id={`schedule-item-time-${item.id}`}
+                    label="Time"
+                    value={item.time}
+                    maxLength={40}
+                    placeholder="1:00 pm"
+                    hint="Leave blank to show 'Time to be announced'."
+                    onChange={(value) => updateScheduleItem(item.id, { time: value })}
+                  />
+                  <div className="sm:col-span-2">
+                    <Field
+                      id={`schedule-item-desc-${item.id}`}
+                      label="Description"
+                      value={item.description}
+                      rows={2}
+                      maxLength={500}
+                      onChange={(value) => updateScheduleItem(item.id, { description: value })}
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <MediaField
+                      id={`schedule-item-poster-${item.id}`}
+                      label="Poster"
+                      kind="image"
+                      value={item.posterUrl}
+                      onChange={(value) => updateScheduleItem(item.id, { posterUrl: value })}
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Field
+                      id={`schedule-item-alt-${item.id}`}
+                      label="Poster description (alt text)"
+                      value={item.posterAlt}
+                      maxLength={300}
+                      onChange={(value) => updateScheduleItem(item.id, { posterAlt: value })}
+                    />
+                  </div>
+                </div>
+              </section>
+            ))}
+
+            {content.schedule.items.length < 20 ? (
+              <button
+                type="button"
+                onClick={addScheduleItem}
+                className="inline-flex items-center gap-2 border border-dashed border-white/20 px-4 py-3 font-mono text-[9px] uppercase tracking-[0.16em] text-bone/70 transition-colors hover:border-blood hover:text-bone"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden /> Add a schedule item
               </button>
             ) : null}
           </>

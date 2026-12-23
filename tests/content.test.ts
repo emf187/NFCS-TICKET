@@ -66,6 +66,49 @@ describe("mergeContent", () => {
     expect(partial.hero.slides).toEqual(defaultContent.hero.slides);
   });
 
+  it("ships the event schedule with ten poster-backed items and editable overrides", () => {
+    expect(defaultContent.hero.headline).toBe("INSPIRING\nTHROUGH ART.");
+    expect(defaultContent.tickets.title).toBe("CLAIM YOUR\nTICKET.");
+    expect(defaultContent.schedule.items).toHaveLength(10);
+    expect(defaultContent.schedule.items.map((item) => item.title)).toEqual([
+      "Poetry Performance",
+      "Comedy",
+      "First Dance",
+      "First Play",
+      "Musical from SJBC",
+      "Last Dance",
+      "Main Play — OFUGAGA",
+      "Award Ceremony",
+      "Launching / Fundraising",
+      "Closing",
+    ]);
+    for (const item of defaultContent.schedule.items) {
+      const poster = path.join(process.cwd(), "public", item.posterUrl.replace(/^\//, ""));
+      expect(existsSync(poster), `missing ${item.posterUrl}`).toBe(true);
+      expect(item.posterAlt.length).toBeGreaterThan(0);
+    }
+    const partial = mergeContent({ schedule: { intro: "A different running order." } });
+    expect(partial.schedule.intro).toBe("A different running order.");
+    expect(partial.schedule.items).toEqual(defaultContent.schedule.items);
+    const custom = mergeContent({
+      schedule: {
+        items: [
+          {
+            id: "only",
+            time: "1:00 pm",
+            title: "Opening",
+            tag: "Opening",
+            description: "",
+            posterUrl: "/media/og.jpg",
+            posterAlt: "",
+          },
+        ],
+      },
+    });
+    expect(custom.schedule.items).toHaveLength(1);
+    expect(custom.schedule.items[0]?.time).toBe("1:00 pm");
+  });
+
   it("ships the organiser's contact details and upgrades the legacy placeholder", () => {
     expect(defaultContent.contact.email).toBe("nag.fupre@gmail.com");
     expect(defaultContent.contact.socials).toEqual([
@@ -122,6 +165,19 @@ describe("contentSchema", () => {
         ...defaultContent.tickets,
         paymentWindows: [
           { id: "bad", label: "Bad link", description: "", url: "javascript:alert(1)" },
+        ],
+      },
+    };
+    expect(contentSchema.safeParse(bad).success).toBe(false);
+  });
+
+  it("requires a title and poster on every schedule item", () => {
+    const bad = {
+      ...defaultContent,
+      schedule: {
+        ...defaultContent.schedule,
+        items: [
+          { id: "x", time: "", title: "", tag: "", description: "", posterUrl: "", posterAlt: "" },
         ],
       },
     };

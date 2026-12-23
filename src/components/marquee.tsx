@@ -1,5 +1,5 @@
 export function Marquee({
-  text = "Art · Sound · Performance · Ten years · One night",
+  text = "Art · Sound · Performance · Ten years · Inspiring through art",
 }: {
   text?: string;
 }) {

@@ -11,7 +11,8 @@ const links = [
   { href: "/#invitation", label: "The Invitation", index: "01" },
   { href: "/#ofugaga", label: "OFUGAGA", index: "02" },
   { href: "/#night", label: "The Night", index: "03" },
-  { href: "/#archive", label: "The Archive", index: "04" },
+  { href: "/#schedule", label: "Event Schedule", index: "04" },
+  { href: "/#archive", label: "The Archive", index: "05" },
 ];
 
 export function SiteHeader({

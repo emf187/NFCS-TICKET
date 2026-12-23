@@ -8,7 +8,7 @@ Sign in with an account whose `profiles.role` is `admin`. Staff accounts (ushers
 
 ## Settings — date, time, venue and capacity
 
-Open **Admin → Settings** and use section **02 · Time & place**. The seed starts with **FUPRE Auditorium**, Federal University of Petroleum Resources, Effurun, **Warri, Delta State**; adjust it here if anything changes.
+Open **Admin → Settings** and use section **02 · Time & place**. The seeded event starts at **1:00 pm** on **22 May 2027** in **Warri, Delta State**; the venue and street address ship blank, so the public site says “Venue to be announced” / “Address to be announced” until they are confirmed. Set them here when known.
 
 | Field | Appears on |
 | --- | --- |
@@ -43,6 +43,10 @@ Use **Public status** to move the event between draft, published and archived. P
 ## Site content
 
 **Admin → Site content** edits every public section. Field-level help is shown in the editor.
+
+### Event schedule
+
+**Site content → Event schedule** controls the running order shown in the **Event Schedule** section of the homepage and included in official ticket emails (and resent passes). It ships seeded with ten poster-backed items in order: Poetry Performance, Comedy, First Dance, First Play, Musical from SJBC, Last Dance, Main Play — OFUGAGA, Award Ceremony, Launching / Fundraising and Closing. Each item has a poster, alt text, a short description, a tag and an optional time (blank shows "Time to be announced"). Use the arrows to reorder; up to 20 items.
 
 ### Hero slideshow and video
 

@@ -121,7 +121,7 @@ export function Hero({
               <p className="max-w-md text-[15px] leading-relaxed text-bone/70">{hero.support}</p>
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <Link href="/#tickets" className="btn-primary">
-                  Claim your place <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                  Claim your ticket <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
                 </Link>
                 <Link href="/#trailer" className="btn-ghost">
                   <Play className="h-3.5 w-3.5 fill-current" aria-hidden />

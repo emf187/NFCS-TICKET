@@ -1,6 +1,6 @@
 import "server-only";
 
-import { defaultContent } from "@/lib/content";
+import { defaultContent, mergeContent } from "@/lib/content";
 import { env } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
@@ -23,6 +23,31 @@ import type {
   ShopClaimRecord,
   ShopPassView,
 } from "@/lib/types";
+
+/**
+ * The event schedule, included in official ticket emails so every buyer has the
+ * running order in their inbox as well as on the website.
+ */
+function scheduleEmailHtml(event: EventRecord | null | undefined): string {
+  const schedule = mergeContent(event?.content).schedule;
+  if (!schedule.items.length) return "";
+  const rows = schedule.items
+    .map((item, index) => {
+      const detail = [item.tag, item.time].filter(Boolean).map(escapeHtml).join(" · ");
+      return `<tr>
+        <td style="padding:9px 0;border-bottom:1px solid #241416;width:32px;vertical-align:top;font-family:monospace;font-size:11px;color:#B00020;">${String(index + 1).padStart(2, "0")}</td>
+        <td style="padding:9px 0;border-bottom:1px solid #241416;vertical-align:top;color:#F5F1F1;font-size:13px;">${escapeHtml(item.title)}${detail ? `<br /><span style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#888888;">${detail}</span>` : ""}</td>
+      </tr>`;
+    })
+    .join("");
+  return `<div style="margin:26px 0 22px;border-top:1px solid #2a1417;padding-top:22px;">
+    <p style="margin:0 0 6px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#B00020;font-weight:bold;">Event schedule</p>
+    <p style="margin:0 0 12px;font-size:12px;line-height:1.6;color:#888888;">${escapeHtml(schedule.intro)}</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">${rows}</table>
+    ${schedule.note ? `<p style="margin:12px 0 0;font-size:11px;line-height:1.7;color:#888888;">${escapeHtml(schedule.note)}</p>` : ""}
+    <p style="margin:10px 0 0;font-size:11px;line-height:1.7;"><a href="${env.appUrl}/#schedule" style="color:#b0a6a6;text-decoration:underline;">View the event schedule on the website</a></p>
+  </div>`;
+}
 
 function eventEmailLine(event: EventRecord | null | undefined): string | undefined {
   if (!event) return undefined;
@@ -270,6 +295,7 @@ export async function sendPostPaymentEmails(reference: string): Promise<void> {
             <p style="margin:0 0 14px;">Your payment is confirmed and your official ticket${attendees.length > 1 ? "s are" : " is"} below. ${attendees.length > 1 ? "Each QR code is" : "The QR code is"} shown here and attached to this email. Each pass is personal and admits one person once.</p>
             ${blocks}
             <p style="margin:0 0 16px;">Order ${escapeHtml(order.reference)} is fully paid. Open your pass to show the QR code on screen or download the printable PDF, or show the attached QR image at the door.</p>
+            ${scheduleEmailHtml(order.event)}
             <p style="margin:0;">Doors open before the performance. Late admission is at the venue's discretion.</p>`,
           ctaLabel: "My tickets",
           ctaUrl: `${env.appUrl}/account/tickets`,
@@ -577,7 +603,8 @@ export async function resendOrderTickets(orderId: string): Promise<boolean> {
         heading: "Your pass, again.",
         body: `<p style="margin:0 0 16px;">A resent copy of the admission pass for ${formatDateTime(detailed.event?.event_date ?? null)}. The QR code${attendees.length > 1 ? "s are" : " is"} shown below and attached to this email.</p>
           ${blocks}
-          <p style="margin:0;">Order ${escapeHtml(detailed.reference)} · seats ${escapeHtml(detailed.attendees.map((a) => a.seat_number ?? "—").join(", "))}.</p>`,
+          <p style="margin:0;">Order ${escapeHtml(detailed.reference)} · seats ${escapeHtml(detailed.attendees.map((a) => a.seat_number ?? "—").join(", "))}.</p>
+          ${scheduleEmailHtml(detailed.event)}`,
         ctaLabel: "My tickets",
         ctaUrl: `${env.appUrl}/account/tickets`,
         footnote: "If you did not request this, contact the organiser immediately.",

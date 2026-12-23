@@ -58,7 +58,7 @@ export function formatEventDate(iso: string): string {
   return `${longDate.format(date)} · ${timeOnly.format(date)}`;
 }
 
-/** Event start time with a timezone label, e.g. "19:00 WAT". */
+/** Event start time with a timezone label, e.g. "1:00 pm WAT". */
 export function formatEventTime(
   value: string | Date,
   timeZone = EVENT_TIMEZONE,
@@ -66,9 +66,9 @@ export function formatEventTime(
   const date = typeof value === "string" ? new Date(value) : value;
   if (Number.isNaN(date.getTime())) return "Time to be announced";
   const time = new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
-    hour12: false,
+    hour12: true,
     timeZone,
   }).format(date);
   return `${time} ${timezoneLabel(timeZone)}`;

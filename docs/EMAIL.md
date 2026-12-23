@@ -25,7 +25,7 @@ Without `RESEND_API_KEY`, every message is written to `email_logs` with status `
 | `tickets-resent` | Admin resend action | Each attendee email |
 | `admin-payment:<reference>` | A verified payment is applied | `ADMIN_EMAIL` |
 
-Emails include the event name, date/time and venue where the event is available. The header location is generated from the event record, so admin changes to the venue or date flow into new emails automatically.
+Emails include the event name, date/time and venue where the event is available. The header location is generated from the event record, so admin changes to the venue or date flow into new emails automatically. Official ticket emails (`tickets-issued` and `tickets-resent`) also include the current **Event schedule** under the ticket details.
 
 ## Supabase Auth email (magic link + OTP)
 

@@ -9,10 +9,10 @@ import type { SiteContent } from "@/lib/types";
 export const defaultContent: SiteContent = {
   hero: {
     eyebrow: "Art Fiesta / Tenth Edition",
-    headline: "THE NIGHT\nWILL REMEMBER.",
-    accent: "REMEMBER.",
+    headline: "INSPIRING\nTHROUGH ART.",
+    accent: "ART.",
     support:
-      "Ten years of art, sound and performance — returned to the stage for one night. The main play: OFUGAGA.",
+      "Ten years of art, sound and performance — returned to the stage. The main play: OFUGAGA.",
     posterUrl: "/media/ofugaga-hero.jpg",
     videoUrl: "/media/af10-hero-loop.mp4",
     slides: [
@@ -68,21 +68,21 @@ export const defaultContent: SiteContent = {
     title: "TEN YEARS\nIN THE DARK.",
     accent: "DARK.",
     body: [
-      "ART FIESTA AT 10 is a single night of art, performance and sound — staged after dark. Ten editions of creative work, brought into one room for one audience.",
+      "ART FIESTA AT 10 is a single day of art, performance and sound. Ten editions of creative work, brought into one room for one audience.",
       "Expect the main play, new work in the corners of the venue, a score you feel in your chest, and a few details we would rather not spoil. The dress code is black. The rest is instinct.",
       "Only the seats in the room exist. When the last one goes, the doors close.",
     ],
     imageUrl: "/media/about-theatre.jpg",
     imageAlt:
       "An ornate, dimly lit theatre with deep red velvet curtains and gilded balconies.",
-    quote: "Art. Sound. Performance. One night.",
+    quote: "Art. Sound. Performance. One day.",
   },
   experience: {
     eyebrow: "03 / The Night",
     title: "THE NIGHT\nIN THREE ACTS.",
     accent: "THREE",
     intro:
-      "A programme designed to move you through the building — and through the evening. Nothing is background.",
+      "A programme designed to move you through the building — from the first act to the last. Nothing is background.",
     items: [
       {
         id: "act-performance",
@@ -114,8 +114,116 @@ export const defaultContent: SiteContent = {
       },
     ],
   },
+  schedule: {
+    eyebrow: "04 / Event Schedule",
+    title: "EVENT\nSCHEDULE.",
+    accent: "SCHEDULE.",
+    intro:
+      "From the first poem to the final curtain — the running order of ART FIESTA AT 10, in the order it happens on the day.",
+    note: "Times are being confirmed and will be updated here and in your ticket email before the event.",
+    items: [
+      {
+        id: "schedule-poetry",
+        time: "",
+        title: "Poetry Performance",
+        tag: "Spoken word",
+        description:
+          "The day opens with poetry — voice, rhythm and a first word for the tenth edition.",
+        posterUrl: "/media/experience-performance.jpg",
+        posterAlt: "A performer in a red-lit costume speaks into a microphone on stage.",
+      },
+      {
+        id: "schedule-comedy",
+        time: "",
+        title: "Comedy",
+        tag: "Comedy",
+        description:
+          "A sharp set of jokes and sketches to warm the room before the stage lights rise.",
+        posterUrl: "/media/experience-atmosphere.jpg",
+        posterAlt: "A full audience seated close together, smiling and watching the show.",
+      },
+      {
+        id: "schedule-first-dance",
+        time: "",
+        title: "First Dance",
+        tag: "Dance",
+        description: "The first movement of the day — dancers stepping into the light.",
+        posterUrl: "/media/archive/moonlight-2025-11.jpg",
+        posterAlt: "Stage scene from Moonlight 2025, 21 March 2025.",
+      },
+      {
+        id: "schedule-first-play",
+        time: "",
+        title: "First Play",
+        tag: "Theatre",
+        description: "A short stage work opens the dramatic programme.",
+        posterUrl: "/media/archive/art-fiesta-24-02.jpg",
+        posterAlt: "Stage scene from ART FIESTA 24, 7 September 2024.",
+      },
+      {
+        id: "schedule-sjbc-musical",
+        time: "",
+        title: "Musical from SJBC",
+        tag: "Music",
+        description:
+          "A live musical set from SJBC — song and sound in the middle of the programme.",
+        posterUrl: "/media/experience-sound.jpg",
+        posterAlt: "Two drummers performing on a talking drum and a green drum.",
+      },
+      {
+        id: "schedule-last-dance",
+        time: "",
+        title: "Last Dance",
+        tag: "Dance",
+        description: "One final movement before the main play takes the stage.",
+        posterUrl: "/media/archive/art-fiesta-24-06.jpg",
+        posterAlt: "Stage scene from ART FIESTA 24, 7 September 2024.",
+      },
+      {
+        id: "schedule-main-play",
+        time: "",
+        title: "Main Play — OFUGAGA",
+        tag: "The Main Play",
+        description: "OFUGAGA — the centrepiece stage play of ART FIESTA AT 10.",
+        posterUrl: "/media/ofugaga-poster.jpg",
+        posterAlt:
+          "OFUGAGA poster: a grey, hooded figure with a wide-brimmed hat stands before a red moonlit sky and red water.",
+      },
+      {
+        id: "schedule-awards",
+        time: "",
+        title: "Award Ceremony",
+        tag: "Awards",
+        description:
+          "Recognition for the performers, creatives and teams who made the tenth edition.",
+        posterUrl: "/media/archive/art-fiesta-2025-09.jpg",
+        posterAlt: "The audience at ART FIESTA 2025. Photograph: DG Studio.",
+      },
+      {
+        id: "schedule-launch",
+        time: "",
+        title: "Launching / Fundraising",
+        tag: "Launch",
+        description:
+          "A look at what comes next and an appeal to support the group's next chapter.",
+        posterUrl: "/media/archive/art-fiesta-2025-03.jpg",
+        posterAlt: "Stage scene from ART FIESTA, 29 August 2025. Photograph: DG Studio.",
+      },
+      {
+        id: "schedule-closing",
+        time: "",
+        title: "Closing",
+        tag: "Closing",
+        description:
+          "The tenth edition closes with thanks, music and the final curtain call.",
+        posterUrl: "/media/about-theatre.jpg",
+        posterAlt:
+          "An ornate, dimly lit theatre with deep red velvet curtains and gilded balconies.",
+      },
+    ],
+  },
   archive: {
-    eyebrow: "04 / The Archive",
+    eyebrow: "05 / The Archive",
     title: "A DECADE\nIN FRAME.",
     accent: "FRAME.",
     intro:
@@ -123,7 +231,7 @@ export const defaultContent: SiteContent = {
     items: defaultArchiveItems,
   },
   trailer: {
-    eyebrow: "05 / First Look",
+    eyebrow: "06 / First Look",
     title: "THE FIRST LOOK.",
     description:
       "A few frames from the world of ART FIESTA AT 10. Headphones on. Lights down.",
@@ -132,9 +240,9 @@ export const defaultContent: SiteContent = {
     duration: "00:20",
   },
   tickets: {
-    eyebrow: "06 / Admissions",
-    title: "CLAIM YOUR\nPLACE.",
-    accent: "PLACE.",
+    eyebrow: "07 / Admissions",
+    title: "CLAIM YOUR\nTICKET.",
+    accent: "TICKET.",
     note: "Only 500 seats. Every ticket is personal, QR-verified and checked once at the door.",
     soldOut: "The house is full. Join the waitlist at the contact address below.",
     // All sales now run through the built-in Paystack Transaction API checkout.
@@ -186,13 +294,13 @@ export const fallbackEvent = {
   id: "fallback-event",
   slug: "art-fiesta-at-10",
   name: "ART FIESTA AT 10",
-  event_date: "2027-05-22T19:00:00+01:00",
+  event_date: "2027-05-22T13:00:00+01:00",
   timezone: "Africa/Lagos",
-  venue: "FUPRE Auditorium",
-  address: "Federal University of Petroleum Resources, Effurun",
+  venue: "",
+  address: "",
   city: "Warri, Delta State",
   description:
-    "One night of art, performance and sound. Ten editions in the making.",
+    "Inspiring through art. A day of art, performance and sound. Ten editions in the making.",
   capacity: 500,
   status: "published" as const,
   installments_enabled: true,
@@ -227,6 +335,7 @@ export function mergeContent(raw: unknown): SiteContent {
   const feature = object("feature");
   const about = object("about");
   const experience = object("experience");
+  const schedule = object("schedule");
   const archive = object("archive");
   const trailer = object("trailer");
   const tickets = object("tickets");
@@ -250,6 +359,34 @@ export function mergeContent(raw: unknown): SiteContent {
         .filter((item) => item && typeof item.imageUrl === "string")
         .slice(0, 6)
     : defaultContent.experience.items;
+  const scheduleItems = Array.isArray(schedule.items)
+    ? (schedule.items as SiteContent["schedule"]["items"])
+        .filter(
+          (item) =>
+            item &&
+            typeof item.title === "string" &&
+            item.title.trim().length > 0 &&
+            typeof item.posterUrl === "string" &&
+            item.posterUrl.trim().length > 0,
+        )
+        .slice(0, 20)
+        .map((item, index) => ({
+          id:
+            typeof item.id === "string" && item.id.trim()
+              ? item.id.trim().slice(0, 80)
+              : `schedule-${index + 1}`,
+          time: typeof item.time === "string" ? item.time.trim().slice(0, 40) : "",
+          title: item.title.trim().slice(0, 100),
+          tag: typeof item.tag === "string" ? item.tag.trim().slice(0, 60) : "",
+          description:
+            typeof item.description === "string" ? item.description.trim().slice(0, 500) : "",
+          posterUrl: item.posterUrl.trim().slice(0, 1000),
+          posterAlt:
+            typeof item.posterAlt === "string"
+              ? item.posterAlt.trim().slice(0, 300)
+              : "",
+        }))
+    : defaultContent.schedule.items;
   const archiveItems = Array.isArray(archive.items)
     ? (archive.items as SiteContent["archive"]["items"])
         .filter((item) => item && typeof item.imageUrl === "string")
@@ -349,6 +486,14 @@ export function mergeContent(raw: unknown): SiteContent {
       accent: text(experience, "accent", defaultContent.experience.accent),
       intro: text(experience, "intro", defaultContent.experience.intro),
       items: items.length ? items : defaultContent.experience.items,
+    },
+    schedule: {
+      eyebrow: text(schedule, "eyebrow", defaultContent.schedule.eyebrow),
+      title: text(schedule, "title", defaultContent.schedule.title),
+      accent: text(schedule, "accent", defaultContent.schedule.accent),
+      intro: text(schedule, "intro", defaultContent.schedule.intro),
+      note: text(schedule, "note", defaultContent.schedule.note),
+      items: scheduleItems.length ? scheduleItems : defaultContent.schedule.items,
     },
     archive: {
       eyebrow: text(archive, "eyebrow", defaultContent.archive.eyebrow),

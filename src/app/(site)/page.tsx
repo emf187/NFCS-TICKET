@@ -6,6 +6,7 @@ import { SeatScarcity } from "@/components/seat-scarcity";
 import { AboutSection } from "@/components/about-section";
 import { FeatureSection } from "@/components/feature-section";
 import { ExperienceSection } from "@/components/experience-section";
+import { ScheduleSection } from "@/components/schedule-section";
 import { ArchiveSection } from "@/components/archive-section";
 import { TrailerSection } from "@/components/trailer-section";
 import { TicketsSection } from "@/components/tickets-section";
@@ -18,10 +19,10 @@ export async function generateMetadata(): Promise<Metadata> {
   const { event } = await getPublicEventData();
   const city = event.city?.trim() || "Warri";
   const date = formatEventDay(event.event_date, event.timezone);
-  const description = `Ten years of art, sound and performance. One night, ${event.capacity} seats, ${city}. The main play: OFUGAGA. ${date}.`;
+  const description = `Inspiring through art. Ten years of art, sound and performance — ${event.capacity} seats, ${city}. The main play: OFUGAGA. ${date}.`;
 
   return {
-    title: { absolute: "ART FIESTA AT 10 — The night will remember." },
+    title: { absolute: "ART FIESTA AT 10 — Inspiring through art." },
     description,
     alternates: { canonical: "/" },
   };
@@ -48,7 +49,7 @@ export default async function HomePage() {
         hasTickets={ticketTypes.length > 0}
       />
       <Marquee
-        text={`Art · Sound · Performance · Ten years · One night · ${formatEventBadge(
+        text={`Art · Sound · Performance · Ten years · Inspiring through art · ${formatEventBadge(
           event.event_date,
           event.timezone,
         )} · ${event.city}`}
@@ -61,6 +62,7 @@ export default async function HomePage() {
       />
       <FeatureSection content={content.feature} event={event} />
       <ExperienceSection content={content.experience} />
+      <ScheduleSection content={content.schedule} />
       <ArchiveSection content={content.archive} />
       <TrailerSection content={content.trailer} />
       <TicketsSection
