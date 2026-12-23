@@ -8,7 +8,7 @@ Sign in with an account whose `profiles.role` is `admin`. Staff accounts (ushers
 
 ## Settings — date, time, venue and capacity
 
-Open **Admin → Settings** and use section **02 · Time & place**. The seeded event starts at **1:00 pm** on **22 May 2027** in **Warri, Delta State**; the venue and street address ship blank, so the public site says “Venue to be announced” / “Address to be announced” until they are confirmed. Set them here when known.
+Open **Admin → Settings** and use section **02 · Time & place**. The seeded event starts at **1:00 pm** on **22 May 2027** at **FUPRE, Effurun, Warri, Delta State**. The specific venue stays blank, so the site says “Venue to be announced” until it is confirmed; adjust any of these here when known.
 
 | Field | Appears on |
 | --- | --- |

@@ -297,7 +297,7 @@ export const fallbackEvent = {
   event_date: "2027-05-22T13:00:00+01:00",
   timezone: "Africa/Lagos",
   venue: "",
-  address: "",
+  address: "FUPRE, Effurun",
   city: "Warri, Delta State",
   description:
     "Inspiring through art. A day of art, performance and sound. Ten editions in the making.",

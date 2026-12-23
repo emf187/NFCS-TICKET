@@ -2527,3 +2527,14 @@ set event_date = '2027-05-22T13:00:00+01:00',
     venue = '',
     address = ''
 where slug = 'art-fiesta-at-10';
+
+-- ===== FILE: 0014_restore_fupre_address.sql =====
+-- 0014 — restore the FUPRE address
+--
+-- The event address is FUPRE, Effurun. The specific venue stays blank until it
+-- is confirmed, so the site announces "Venue to be announced" but shows the
+-- FUPRE address, footer line, passes, PDFs, emails and directions again.
+
+update public.events
+set address = 'FUPRE, Effurun'
+where slug = 'art-fiesta-at-10';
